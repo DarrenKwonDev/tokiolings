@@ -1,0 +1,41 @@
+id = "020"
+slug = "join_macro"
+title = "tokio::join!"
+chapter = "02"
+chapter_title = "Await and Concurrency"
+chapter_dir = "02_await_and_concurrency"
+difficulty = "Beginner"
+kind = "Implementation"
+time_minutes = 5
+objective = "tokio::join!으로 두 Future를 동시에 진행시키고, 완료 시간이 합이 아니라 최댓값이 됨을 확인한다."
+theory = "`tokio::join!(a, b)`는 두 Future를 동시에 poll하고 둘 다 완료되면 결과 튜플을 돌려준다. 두 Future는 같은 태스크에서 번갈아 실행되므로 별도 OS 스레드나 태스크가 필요 없다. 두 sleep이 동시에 시작되면 총 대기 시간은 더 큰 쪽의 지연 시간이 된다."
+apis = ["tokio::join!", "tokio::time::sleep", "tokio::time::Instant"]
+requirements = ["a_ms와 b_ms 지연을 가진 두 sleep을 tokio::join!으로 동시에 실행하시오.", "(a_ms, b_ms, 경과한 가상 시간 ms)를 반환하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오.", "두 sleep을 순차적으로 await하지 마시오."]
+manual_review = []
+tests = ["returns_both_values_and_elapsed", "elapsed_is_max_not_sum", "zero_and_equal_delays"]
+hints = ["두 sleep을 순서대로 await하면 시간이 더해진다. 두 Future를 동시에 진행시키는 매크로가 필요하다.", "tokio::join!(delayed(a_ms), delayed(b_ms))는 (a, b) 튜플을 준다. elapsed는 시작 시각을 Instant::now()로 기록해 마지막에 구한다.", "1) start = Instant::now() 2) let (a, b) = tokio::join!(delayed(a_ms), delayed(b_ms)); 3) (a, b, start.elapsed().as_millis() as u64) 반환."]
+
+[after_solution]
+learned = "join!은 여러 Future를 같은 태스크에서 동시에 진행시키며, 독립적인 대기 작업의 총 시간을 최댓값으로 줄인다."
+why = "join!은 두 Future를 번갈아 poll한다. 첫 poll에서 둘 다 타이머를 등록하고 Pending이 되며, 가상 시간이 a_ms와 b_ms 중 작은 쪽부터 깨운다. 둘 다 완료됐을 때의 시간은 max(a_ms, b_ms)다."
+compiler = "join!의 반환 타입은 각 Future의 Output을 모은 튜플이다. 두 Future는 모두 같은 태스크 안에서 poll되므로 Send일 필요가 없다."
+runtime = "두 Future는 별도 태스크가 아니라 하나의 태스크 상태 기계 안에서 협력적으로 실행된다. 따라서 한 Future가 CPU를 오래 점유하면 다른 쪽도 지연된다."
+mistakes = ["join! 대신 순차 await를 써서 시간이 합해지는 경우", "join!이 새 OS 스레드를 만든다고 생각하는 경우", "join! 결과 튜플의 순서를 입력 순서와 다르게 착각하는 경우"]
+real_world = "서로 독립적인 RPC 두 개를 동시에 호출하거나, 시세와 잔고를 함께 조회할 때 join!을 사용한다. 에러 처리가 필요하면 try_join!을 사용한다."
+
+[[docs]]
+title = "tokio::join!"
+url = "https://docs.rs/tokio/latest/tokio/macro.join.html"
+
+[[docs]]
+title = "tokio::try_join!"
+url = "https://docs.rs/tokio/latest/tokio/macro.try_join.html"
+
+[[docs]]
+title = "tokio::time::sleep"
+url = "https://docs.rs/tokio/latest/tokio/time/fn.sleep.html"
+
+[[docs]]
+title = "Tokio Tutorial - Spawning (join!)"
+url = "https://tokio.rs/tokio/tutorial/spawning"

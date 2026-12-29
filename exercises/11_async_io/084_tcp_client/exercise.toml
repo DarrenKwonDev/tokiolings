@@ -1,0 +1,45 @@
+id = "084"
+slug = "tcp_client"
+title = "TCP Client"
+chapter = "11"
+chapter_title = "Async I/O"
+chapter_dir = "11_async_io"
+difficulty = "Intermediate"
+kind = "Implementation"
+time_minutes = 7
+objective = "TcpStream으로 로컬 서버에 접속해 서버가 보낸 데이터를 EOF까지 읽어 문자열로 반환한다."
+theory = "TcpStream::connect(addr).await는 서버에 연결을 맺는다. 서버가 데이터를 쓰고 연결을 닫으면 클라이언트의 read는 EOF(0바이트)를 받는다. read_to_end는 이 EOF까지 모든 바이트를 모은다. String::from_utf8_lossy를 사용하면 잘못된 UTF-8도 panic 없이 처리할 수 있다."
+apis = ["tokio::net::TcpStream", "TcpStream::connect", "AsyncReadExt::read_to_end", "String::from_utf8_lossy"]
+requirements = ["addr에 TcpStream::connect로 접속하시오.", "서버가 연결을 닫을 때까지 모든 바이트를 읽으시오.", "UTF-8로 해석한 String을 반환하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오."]
+manual_review = []
+tests = ["reads_full_banner", "reads_until_eof_across_writes", "empty_banner"]
+hints = ["TcpStream::connect(addr).await로 연결한 뒤 read_to_end로 EOF까지 모든 바이트를 읽는다. 읽은 바이트는 String::from_utf8_lossy로 변환한다.", "let mut stream = TcpStream::connect(addr).await?; let mut bytes = Vec::new(); stream.read_to_end(&mut bytes).await?; Ok(String::from_utf8_lossy(&bytes).into_owned())", "1) connect(addr).await? 2) bytes Vec 생성 3) read_to_end(&mut bytes).await? 4) from_utf8_lossy(&bytes).into_owned() 반환."]
+
+[after_solution]
+learned = "TCP 클라이언트가 connect 후 read_to_end로 서버가 연결을 닫을 때까지 모든 데이터를 읽고, read 한 번이 전체 메시지를 보장하지 않는다는 것을 익혔다."
+why = "서버가 데이터를 쓰고 shutdown하면 클라이언트의 read_to_end가 데이터를 모두 읽은 뒤 EOF(0)를 받아 종료한다. read 한 번만 호출하면 일부만 받을 수 있으므로 EOF까지 반복 읽기가 필요하다."
+compiler = "TcpStream은 AsyncRead + AsyncWrite를 구현하므로 AsyncReadExt::read_to_end를 사용할 수 있다. from_utf8_lossy는 Cow<str>을 반환하므로 into_owned로 String을 만든다."
+runtime = "connect는 비동기로 TCP handshake를 수행한다. read_to_end는 데이터가 아직 없으면 Pending이 되고, 소켓에 데이터가 도착하거나 EOF가 오면 깨어난다."
+mistakes = ["read 한 번의 결과를 전체 메시지로 가정하는 경우", "서버가 연결을 닫지 않아 read_to_end가 영원히 기다리는 경우(프로토콜에 EOF 또는 프레이밍이 필요)", "from_utf8().unwrap()으로 잘못된 UTF-8에서 panic하는 경우"]
+real_world = "REST/WebSocket 핸드셰이크, 거래소 로그인 배너, 프록시 프로토콜처럼 연결 초기 응답을 읽을 때 사용한다. 긴 연결에서는 read_to_end 대신 프레임 단위로 읽어야 한다(Exercise 087-088)."
+
+[[docs]]
+title = "tokio::io - AsyncRead / AsyncWrite"
+url = "https://docs.rs/tokio/latest/tokio/io/index.html"
+
+[[docs]]
+title = "tokio::net::TcpListener"
+url = "https://docs.rs/tokio/latest/tokio/net/struct.TcpListener.html"
+
+[[docs]]
+title = "tokio::net::TcpStream"
+url = "https://docs.rs/tokio/latest/tokio/net/struct.TcpStream.html"
+
+[[docs]]
+title = "Tokio Tutorial - I/O"
+url = "https://tokio.rs/tokio/tutorial/io"
+
+[[docs]]
+title = "Tokio Tutorial - Framing"
+url = "https://tokio.rs/tokio/tutorial/framing"

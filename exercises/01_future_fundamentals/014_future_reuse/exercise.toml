@@ -1,0 +1,37 @@
+id = "014"
+slug = "future_reuse"
+title = "Future의 중복 사용 및 소비"
+chapter = "01"
+chapter_title = "Future Fundamentals"
+chapter_dir = "01_future_fundamentals"
+difficulty = "Intermediate"
+kind = "Compile Fix"
+time_minutes = 7
+objective = "하나의 Future를 두 번 await하려 할 때의 컴파일 오류를 이해하고, 두 개의 독립적인 Future를 만들어 해결한다."
+theory = "await 연산자는 Future를 값으로 소비한다. Future는 보통 Unpin이 아니거나 내부 상태를 갖기 때문에 Copy가 아니며, 완료된 Future를 다시 poll하는 것은 정의되지 않은 동작으로 취급된다. 같은 작업을 두 번 하려면 Future를 복제하는 것이 아니라 새로 만들어야 한다. 이 문제의 초기 코드는 같은 fut를 두 번 await해서 컴파일되지 않는다."
+apis = ["Future consumption", "use of moved value", "async fn call"]
+requirements = ["컴파일 오류를 수정하시오.", "next_value를 두 번 호출해 1과 2를 차례로 얻으시오.", "반환값 (first, second)와 카운터 증가 횟수가 모두 2가 되도록 하시오."]
+constraints = ["함수 시그니처와 next_value를 변경하지 마시오."]
+manual_review = []
+tests = ["returns_two_sequential_values", "counter_increments_twice"]
+hints = ["컴파일러는 fut가 첫 번째 await에서 이동한 뒤 두 번째 await에서 다시 사용됐다고 알려준다. Future는 한 번 소비된다.", "하나의 Future를 두 번 쓰는 대신 next_value를 두 번 호출해 각각 await한다. counter는 Arc이므로 clone을 넘기거나 마지막에 원본을 넘길 수 있다.", "1) let first = next_value(counter.clone()).await; 2) let second = next_value(counter).await; 3) (first, second) 반환."]
+
+[after_solution]
+learned = "Future는 일회용 상태 기계이며 await가 소유권을 소비한다. 반복 작업은 Future를 재사용하는 것이 아니라 새로 만들어야 한다."
+why = "next_value를 두 번 호출하면 독립적인 Future 두 개가 만들어지고, 각각 await되면서 카운터를 한 번씩 증가시킨다."
+compiler = "초기 코드는 E0382(use of moved value: fut)를 낸다. Future는 Copy가 아니므로 await 이후 원래 변수는 사용할 수 없다."
+runtime = "각 Future는 poll될 때 fetch_add를 한 번 수행한다. 두 Future는 서로 독립적이므로 결과가 1, 2로 증가한다."
+mistakes = ["Future를 clone하거나 재사용하려는 경우", "완료된 Future를 다시 poll하면 panic한다는 점을 모르는 경우", "Arc를 clone하지 않고 두 번 move하려는 경우"]
+real_world = "재시도(retry) 로직에서 요청 Future를 재사용할 수 없다는 점은 중요하다. 재시도마다 새 요청 Future를 만들어야 하며, 이는 소유권과 부수 효과를 모두 이해해야 하는 주제다."
+
+[[docs]]
+title = "std::future::Future"
+url = "https://doc.rust-lang.org/std/future/trait.Future.html"
+
+[[docs]]
+title = "Asynchronous Programming in Rust"
+url = "https://rust-lang.github.io/async-book/01_getting_started/04_async_await_primer.html"
+
+[[docs]]
+title = "Tokio Tutorial - Hello Tokio"
+url = "https://tokio.rs/tokio/tutorial/hello-tokio"

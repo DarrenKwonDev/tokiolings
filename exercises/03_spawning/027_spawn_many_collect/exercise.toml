@@ -1,0 +1,41 @@
+id = "027"
+slug = "spawn_many_collect"
+title = "여러 태스크 생성 및 결과 수집"
+chapter = "03"
+chapter_title = "Spawning"
+chapter_dir = "03_spawning"
+difficulty = "Intermediate"
+kind = "Implementation"
+time_minutes = 8
+objective = "값마다 태스크를 spawn하고 JoinHandle을 순서대로 수집해 동시 실행 시간을 확인한다."
+theory = "각 값에 대해 tokio::spawn으로 태스크를 만들면 모든 작업이 동시에 진행된다. JoinHandle을 Vec에 모아 두고 나중에 순서대로 await하면 결과 순서는 입력 순서와 같아진다. 각 태스크가 value 밀리초만큼 sleep하므로 전체 경과 시간은 합이 아니라 최댓값이 된다."
+apis = ["tokio::spawn", "Vec<JoinHandle<T>>", "JoinHandle::await", "tokio::time::sleep"]
+requirements = ["values의 각 v마다 v 밀리초 sleep한 뒤 v*v를 반환하는 태스크를 spawn하시오.", "모든 결과를 입력 순서대로 Vec<u64>로 모으시오.", "경과한 가상 시간(ms)을 함께 반환하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오.", "각 태스크를 spawn한 직후 바로 await하지 마시오."]
+manual_review = []
+tests = ["preserves_input_order", "tasks_run_concurrently", "handles_empty_and_single"]
+hints = ["모든 태스크를 먼저 spawn해 JoinHandle을 Vec에 모아 두어야 동시에 실행된다. spawn 직후 await하면 순차 실행이 된다.", "for value in values { handles.push(tokio::spawn(async move { sleep(Duration::from_millis(value)).await; value * value })); } 그다음 handles를 순서대로 await해 results에 push한다.", "1) start 기록 2) 모든 v에 대해 spawn하며 handles에 저장 3) handles를 순서대로 await해 결과 수집 4) (results, elapsed) 반환."]
+
+[after_solution]
+learned = "여러 태스크를 먼저 모두 spawn한 뒤 JoinHandle을 나중에 수집하면 동시 실행과 입력 순서 보존을 모두 얻을 수 있다."
+why = "각 태스크는 독립적으로 30/10/20ms 타이머를 등록한다. join을 나중에 하므로 세 타이머가 동시에 흐르고, 가장 긴 30ms에 모든 태스크가 완료된다. JoinHandle을 입력 순서대로 await하므로 결과 Vec도 입력 순서를 유지한다."
+compiler = "각 태스크의 Future는 value: u64를 move로 캡처해 'static이며 Send다. handles의 원소 타입은 JoinHandle<u64>다."
+runtime = "태스크마다 별도의 스케줄 단위가 생기지만 OS 스레드가 값마다 생기는 것은 아니다. 모든 태스크가 같은 워커 풀에서 실행된다."
+mistakes = ["spawn한 직후 바로 await해 순차 실행으로 만드는 경우", "JoinHandle을 순서 없이 완료 순서대로 수집해 결과 순서가 바뀌는 경우", "태스크 수가 매우 많을 때 제한 없이 생성하는 경우(Chapter 10의 Semaphore 참고)"]
+real_world = "여러 심볼의 히스토리 데이터를 동시에 받아오거나, 샤드별 집계를 병렬로 계산할 때 사용하는 형태다. 결과 순서를 보장해야 하면 JoinHandle을 입력 순서대로 모아야 한다."
+
+[[docs]]
+title = "tokio::spawn"
+url = "https://docs.rs/tokio/latest/tokio/task/fn.spawn.html"
+
+[[docs]]
+title = "tokio::task::JoinHandle"
+url = "https://docs.rs/tokio/latest/tokio/task/struct.JoinHandle.html"
+
+[[docs]]
+title = "tokio::task::JoinSet"
+url = "https://docs.rs/tokio/latest/tokio/task/struct.JoinSet.html"
+
+[[docs]]
+title = "Tokio Tutorial - Spawning"
+url = "https://tokio.rs/tokio/tutorial/spawning"

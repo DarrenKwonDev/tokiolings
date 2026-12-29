@@ -1,0 +1,37 @@
+id = "015"
+slug = "sync_vs_async_fn"
+title = "일반 함수와 async 함수 비교"
+chapter = "01"
+chapter_title = "Future Fundamentals"
+chapter_dir = "01_future_fundamentals"
+difficulty = "Beginner"
+kind = "Behavioral Experiment"
+time_minutes = 5
+objective = "동기 함수 호출은 즉시 실행되지만 async 함수 호출은 await 전까지 실행되지 않는다는 차이를 관찰한다."
+theory = "일반 함수는 호출하는 순간 본문이 실행된다. async 함수는 호출 시 Future를 만들 뿐이다. 따라서 동기 함수 안에서 async fn을 호출하면 Future가 만들어질 뿐 실행되지 않는다. 이 차이를 카운터로 관찰한다."
+apis = ["async fn call vs .await", "Future drop", "Arc<AtomicUsize>"]
+requirements = ["normal_call(counter)은 mark Future를 만들고 await하지 않은 채 버린 뒤 카운터 값을 반환하시오.", "async_call(counter)은 mark(counter).await의 결과를 반환하시오."]
+constraints = ["함수 시그니처와 mark를 변경하지 마시오."]
+manual_review = ["normal_call이 mark(counter) Future를 실제로 만들었다가 drop하는지 확인한다. 0을 하드코딩해도 테스트는 통과한다."]
+tests = ["normal_call_does_not_execute_async_fn", "async_call_executes_async_fn", "combined_counter"]
+hints = ["normal_call은 동기 함수라서 .await를 쓸 수 없다. 그렇다고 mark를 호출하면 실행되는 것은 아니다.", "normal_call에서 let future = mark(counter.clone());처럼 Future만 만들고 drop한다. async_call에서는 mark(counter).await를 반환한다.", "1) normal_call: Future 생성 → drop → counter.load 반환 2) async_call: mark(counter).await."]
+
+[after_solution]
+learned = "동기 함수는 호출 즉시 실행되지만 async fn은 Future를 만들 뿐이며, 실행 여부는 await/poll에 달려 있다는 것을 비교했다."
+why = "normal_call의 mark(counter) 호출은 Future 값만 생성하고 drop되므로 fetch_add는 실행되지 않는다. async_call은 await를 통해 Future를 poll하므로 side effect가 한 번 발생한다."
+compiler = "동기 함수에서는 async fn의 반환값이 Future 타입이라는 점이 드러난다. .await를 쓰려면 async 컨텍스트가 필요하다."
+runtime = "async_call은 테스트 런타임이 poll할 때 mark 본문을 실행한다. normal_call이 만든 Future는 런타임에 전달되지 않는다."
+mistakes = ["async fn을 호출하면 어딘가에서 백그라운드로 실행된다고 기대하는 경우", "동기 함수에서 Future를 저장해 두면 나중에 저절로 실행된다고 생각하는 경우"]
+real_world = "동기 초기화 코드에서 async 클라이언트를 호출해 Future를 만들고 버리는 실수는 실제 장애로 이어진다. '호출'과 '실행'을 구분하는 감각이 Tokio 디버깅의 출발점이다."
+
+[[docs]]
+title = "std::future::Future"
+url = "https://doc.rust-lang.org/std/future/trait.Future.html"
+
+[[docs]]
+title = "Asynchronous Programming in Rust"
+url = "https://rust-lang.github.io/async-book/01_getting_started/04_async_await_primer.html"
+
+[[docs]]
+title = "Tokio Tutorial - Hello Tokio"
+url = "https://tokio.rs/tokio/tutorial/hello-tokio"

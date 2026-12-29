@@ -1,0 +1,37 @@
+id = "010"
+slug = "lazy_future"
+title = "Lazy Execution"
+chapter = "01"
+chapter_title = "Future Fundamentals"
+chapter_dir = "01_future_fundamentals"
+difficulty = "Beginner"
+kind = "Behavioral Experiment"
+time_minutes = 5
+objective = "async fn 호출만으로는 본문이 실행되지 않고, await해야 부수 효과가 발생한다는 것을 실험으로 확인한다."
+theory = "Future는 lazy하다. `let fut = record(counter.clone());`는 Future 값만 만들 뿐 record 본문을 실행하지 않는다. fut.await를 만나야 본문이 실행된다. 따라서 Future를 만들고 drop하면 부수 효과는 전혀 없다."
+apis = ["Future 생성", ".await", "Arc<AtomicUsize>"]
+requirements = ["record(counter) Future를 만드시오.", "run이 true일 때만 그 Future를 await하시오.", "최종 카운터 값을 반환하시오."]
+constraints = ["함수 시그니처와 record 함수를 변경하지 마시오.", "run이 false일 때 record를 실행하지 마시오."]
+manual_review = []
+tests = ["not_awaited_future_is_not_executed", "awaited_future_executes_once", "separate_calls_are_independent"]
+hints = ["record(counter)를 호출하는 것과 그 결과를 await하는 것은 다른 사건이다. 먼저 Future를 변수에 담아 보자.", "let future = record(counter.clone());로 Future만 만들고, if run { future.await; } 안에서만 소비한다. 카운터는 Arc이므로 clone을 넘겨도 원본을 읽을 수 있다.", "1) let future = record(counter.clone()); 2) if run { let _ = future.await; } 3) counter.load(Ordering::SeqCst) 반환."]
+
+[after_solution]
+learned = "async fn 호출은 Future를 만들 뿐이며, 부수 효과는 await/poll 시점에만 발생한다는 것을 관찰했다."
+why = "run == false이면 Future는 한 번도 poll되지 않고 스코프 끝에서 drop된다. run == true이면 await가 record 본문을 실행해 카운터를 1 증가시킨다."
+compiler = "사용하지 않는 Future 변수는 경고만 낼 뿐 실행하지 않는다. .await는 Future를 소비하는 연산자다."
+runtime = "run == false일 때 런타임은 이 Future를 전혀 알지 못한다. await된 Future만 런타임이 poll한다."
+mistakes = ["Future를 만들면 async fn 본문이 백그라운드에서 이미 시작된다고 생각하는 경우", "let _ = record(...); 가 실행을 유발한다고 기대하는 경우", "await하지 않은 작업이 나중에 저절로 완료될 것이라 기대하는 경우"]
+real_world = "네트워크 요청이나 DB 쿼리를 만든 뒤 await하지 않고 버리면 요청 자체가 나가지 않는다. 반대로 작업을 백그라운드에서 진행시키려면 tokio::spawn이나 JoinHandle이 필요하다."
+
+[[docs]]
+title = "std::future::Future"
+url = "https://doc.rust-lang.org/std/future/trait.Future.html"
+
+[[docs]]
+title = "Asynchronous Programming in Rust"
+url = "https://rust-lang.github.io/async-book/01_getting_started/04_async_await_primer.html"
+
+[[docs]]
+title = "Tokio Tutorial - Hello Tokio"
+url = "https://tokio.rs/tokio/tutorial/hello-tokio"

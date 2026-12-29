@@ -1,0 +1,37 @@
+id = "081"
+slug = "overload_policy"
+title = "과부하 처리 및 오류 정책"
+chapter = "10"
+chapter_title = "Synchronization and Load Control"
+chapter_dir = "10_synchronization_and_load_control"
+difficulty = "Advanced"
+kind = "Mini Project"
+time_minutes = 18
+objective = "bounded queue가 가득 차면 즉시 Rejected로 거부하고, 작업 타임아웃(TimedOut)과 실패(Failed)를 구분하는 과부하 정책을 구현한다."
+theory = "과부하는 반드시 정책으로 다뤄야 한다. 여기서는 (1) 큐에 빈자리가 없으면 try_send로 즉시 Rejected, (2) 워커가 작업을 처리하는 시간이 limit_ms를 넘으면 TimedOut, (3) 시간 안에 끝났지만 fail 플래그가 true이면 Failed, (4) 그 외에는 Completed(id*10)으로 정의한다. 결과가 완료 순서와 무관하게 결정적이도록 id로 정렬한다. 큐가 가득 찬 상태에서 대기(send().await)를 택하면 지연이 무한정 늘어나므로, 여기서는 빠른 거부(fail-fast) 정책을 선택한다."
+apis = ["Sender::try_send", "TrySendError::Full", "tokio::time::timeout", "worker pool", "error policy"]
+requirements = ["workers와 capacity가 0이면 1로 간주하시오.", "워커는 Arc<tokio::sync::Mutex<Receiver>>에서 JobSpec을 받아 작업 시간 work_ms를 timeout(limit_ms)로 감싸 실행하시오.", "work_ms가 limit_ms를 초과하면 TimedOut, 제한 안에 끝나고 fail이면 Failed, 아니면 Completed(id as u64 * 10)을 결과로 보내시오.", "main은 job_tx.try_send로 제출하되 Full이면 그 JobSpec의 id로 Rejected 보고서를 만드시오.", "모든 보고서를 id 오름차순으로 정렬해 반환하시오."]
+constraints = ["함수 시그니처와 JobSpec/JobOutcome/JobReport 타입을 변경하지 마시오.", "제출 단계에서 send().await로 무한 대기하지 마시오."]
+manual_review = ["main이 try_send로 제출하고 Full을 Rejected로 변환하는지, 워커가 timeout으로 TimedOut을 판정하는지 확인한다."]
+tests = ["rejects_when_queue_is_full", "times_out_slow_jobs", "reports_failed_jobs", "handles_empty_jobs"]
+hints = ["제출은 try_send로 하고 Full이면 그 job을 Rejected 보고서로 바꾼다. 워커는 timeout(limit, work)로 작업을 감싸 Err면 TimedOut, Ok면 fail 여부에 따라 Failed/Completed를 보낸다.", "워커 루프: Arc<Mutex<Receiver>>에서 job을 꺼내 let work = async { sleep(work_ms).await; if fail { Failed } else { Completed(id*10) } }; match timeout(limit, work).await { Ok(o)=>o, Err(_)=>TimedOut }. main: for job in jobs { match job_tx.try_send(job) { Ok=>{}, Err(Full(job)|Closed(job)) => reports.push(Rejected) } }.", "1) workers/capacity 보정 2) job channel(cap), shared rx, unbounded report channel 3) 워커 spawn: recv → timeout 작업 → report send 4) main: try_send, 실패분 Rejected 수집 5) drop(job_tx), 워커 await 6) report_rx에서 수집 후 id 정렬."]
+
+[after_solution]
+learned = "과부하 정책은 큐 포화 시 즉시 거부(Rejected), 처리 시간 초과(TimedOut), 작업 실패(Failed)를 명시적으로 구분해야 하며, 각 경로가 결정적인 보고서를 남긴다는 것을 익혔다."
+why = "current_thread 런타임에서는 main이 try_send를 반복하는 동안 워커가 아직 poll되지 않으므로 queue capacity 2가 정확히 채워지고 id 0,1만 접수되어 나머지는 Rejected가 된다. 접수된 작업은 timeout으로 감싸져 150ms 작업은 100ms에 취소되어 TimedOut, fail 작업은 10ms 뒤 Failed가 된다. 모든 보고서를 id로 정렬해 완료 순서와 무관하게 결과가 같다."
+compiler = "JobSpec은 Send이므로 channel과 태스크로 이동할 수 있다. try_send의 Err는 TrySendError::Full(job) 또는 Closed(job)로 원래 값을 돌려주므로 id를 읽어 Rejected 보고서를 만들 수 있다."
+runtime = "큐가 가득 차면 try_send는 기다리지 않고 즉시 Err를 반환한다. timeout은 limit_ms가 지나면 작업 Future를 drop해 취소한다. capacity=2인 큐는 순간적인 버스트만 흡수하고 나머지는 호출자에게 즉시 알린다."
+mistakes = ["과부하에서 send().await로 무한 대기해 지연이 누적되게 하는 경우", "타임아웃된 작업을 Failed로 잘못 분류하는 경우", "Rejected 작업의 보고서를 누락해 호출자가 결과를 기다리게 하는 경우", "완료 순서로 결과를 반환해 호출자가 id로 매칭해야 하는 부담을 주는 경우"]
+real_world = "주문 게이트웨이, 시세 처리, API 서버에서 큐가 가득 찼을 때 빠르게 429/Rejected를 돌려주는 것이 무한 대기보다 안전하다. 타임아웃과 실패를 구분하면 재시도 가능 여부를 결정할 수 있다. Chapter 13 최종 프로젝트에서 bounded order channel과 이 정책을 사용한다."
+
+[[docs]]
+title = "tokio::sync::Semaphore"
+url = "https://docs.rs/tokio/latest/tokio/sync/struct.Semaphore.html"
+
+[[docs]]
+title = "tokio::sync::Barrier"
+url = "https://docs.rs/tokio/latest/tokio/sync/struct.Barrier.html"
+
+[[docs]]
+title = "tokio::sync::Notify"
+url = "https://docs.rs/tokio/latest/tokio/sync/struct.Notify.html"

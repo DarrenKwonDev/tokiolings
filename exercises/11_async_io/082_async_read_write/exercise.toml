@@ -1,0 +1,45 @@
+id = "082"
+slug = "async_read_write"
+title = "AsyncRead / AsyncWrite"
+chapter = "11"
+chapter_title = "Async I/O"
+chapter_dir = "11_async_io"
+difficulty = "Intermediate"
+kind = "Implementation"
+time_minutes = 8
+objective = "tokio::io::duplex로 양방향 스트림을 만들고 AsyncWriteExt와 AsyncReadExt를 동시에 실행해 데이터를 에코한다."
+theory = "AsyncWriteExt::write_all은 버퍼를 끝까지 쓰고, shutdown은 쓰기 방향을 닫아 상대가 EOF를 보게 한다. AsyncReadExt::read_to_end는 EOF까지 모두 읽는다. duplex(capacity)는 양 끝이 연결된 메모리 내 스트림 쌍을 만든다. 버퍼보다 큰 데이터를 쓰면서 같은 태스크에서 나중에 읽으면 가득 찬 버퍼 때문에 멈추므로, 쓰기와 읽기를 tokio::join!으로 동시에 진행해야 한다."
+apis = ["tokio::io::duplex", "AsyncWriteExt::write_all", "AsyncWriteExt::shutdown", "AsyncReadExt::read_to_end", "tokio::join!"]
+requirements = ["duplex(64)로 연결된 두 스트림을 만드시오.", "한쪽에 input을 write_all하고 shutdown하시오.", "다른 쪽에서 read_to_end로 모두 읽어 Vec<u8>로 반환하시오.", "쓰기와 읽기는 동시에 진행되어야 하며 버퍼보다 큰 입력도 처리해야 하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오."]
+manual_review = []
+tests = ["empty_input", "roundtrips_small_payload", "roundtrips_payload_larger_than_buffer", "handles_binary_bytes"]
+hints = ["duplex 버퍼(64)보다 큰 데이터를 쓰려면 쓰는 쪽과 읽는 쪽이 동시에 움직여야 한다. tokio::join!으로 쓰기 Future와 읽기 Future를 함께 실행한다.", "let (mut writer, mut reader) = tokio::io::duplex(64); write_half = async { writer.write_all(input).await?; writer.shutdown().await?; Ok(()) }; read_half = async { let mut buf=Vec::new(); reader.read_to_end(&mut buf).await?; Ok(buf) }; join!(write_half, read_half).", "1) duplex(64) 2) 쓰기 async 블록: write_all → shutdown 3) 읽기 async 블록: read_to_end 4) join! 5) 두 Result를 unwrap하고 읽은 Vec 반환."]
+
+[after_solution]
+learned = "AsyncWriteExt와 AsyncReadExt가 Future를 반환하며, duplex 스트림에서 쓰기와 읽기를 동시에 진행해야 버퍼 크기와 무관하게 deadlock 없이 에코할 수 있다는 것을 익혔다."
+why = "duplex의 버퍼가 64바이트이므로 500바이트 write_all은 64바이트를 채운 뒤 상대가 읽기를 시작해야 계속된다. join!이 쓰기와 읽기 Future를 번갈아 poll하므로 읽기가 버퍼를 비우고 쓰기가 이어져 모두 전달된다. shutdown 후 reader는 EOF를 보고 read_to_end가 끝난다."
+compiler = "write_all은 &[u8]을 빌려 Future를 만들고, input은 함수 수명 동안 유효하다. join!의 두 async 블록이 각각 writer와 reader를 가변으로 빌리지만 서로 다른 객체이므로 borrow 충돌이 없다."
+runtime = "duplex는 capacity만큼의 내부 버퍼를 가진 두 스트림을 만들고, 한쪽 write가 다른 쪽 read로 이어진다. 버퍼가 가득 차면 write는 Pending, 비면 깨어난다. read는 데이터가 없으면 Pending이다."
+mistakes = ["순서대로 write_all(input).await 후 read_to_end().await를 호출해 버퍼보다 큰 입력에서 deadlock이 나는 경우", "shutdown을 호출하지 않아 read_to_end가 EOF를 기다리며 멈추는 경우", "read를 한 번만 호출하고 전체 데이터가 읽혔다고 가정하는 경우"]
+real_world = "TCP 소켓도 AsyncRead+AsyncWrite를 구현하므로 같은 패턴이 적용된다. 다만 실제 TCP에서는 write_all과 read_to_end를 별도 태스크나 select!로 분리하는 경우가 많다. shutdown은 half-close로, 상대에게 더 보낼 데이터가 없음을 알린다."
+
+[[docs]]
+title = "tokio::io - AsyncRead / AsyncWrite"
+url = "https://docs.rs/tokio/latest/tokio/io/index.html"
+
+[[docs]]
+title = "tokio::net::TcpListener"
+url = "https://docs.rs/tokio/latest/tokio/net/struct.TcpListener.html"
+
+[[docs]]
+title = "tokio::net::TcpStream"
+url = "https://docs.rs/tokio/latest/tokio/net/struct.TcpStream.html"
+
+[[docs]]
+title = "Tokio Tutorial - I/O"
+url = "https://tokio.rs/tokio/tutorial/io"
+
+[[docs]]
+title = "Tokio Tutorial - Framing"
+url = "https://tokio.rs/tokio/tutorial/framing"

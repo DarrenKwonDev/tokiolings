@@ -1,0 +1,45 @@
+id = "070"
+slug = "timeout"
+title = "Timeout"
+chapter = "09"
+chapter_title = "Select and Cancellation"
+chapter_dir = "09_select_and_cancellation"
+difficulty = "Intermediate"
+kind = "Implementation"
+time_minutes = 6
+objective = "tokio::time::timeout으로 작업 시간을 제한하고 Ok/Err로 변환한다."
+theory = "tokio::time::timeout(duration, future)는 future가 duration 안에 완료되면 Ok(output)을, 시간이 지나면 Err(Elapsed)를 반환한다. 시간이 지나면 안쪽 future는 drop되어 취소된다. 반환 타입이 Result이므로 호출자는 타임아웃을 명시적으로 처리해야 한다."
+apis = ["tokio::time::timeout", "Elapsed", "Duration", "tokio::time::sleep"]
+requirements = ["work_ms만큼 sleep한 뒤 \"done\"을 반환하는 작업을 만드시오.", "limit_ms 안에 끝나면 Ok(\"done\"), 초과하면 Err(\"timeout\")을 반환하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오."]
+manual_review = []
+tests = ["returns_done_within_limit", "returns_timeout_when_exceeded", "zero_work_and_zero_limit"]
+hints = ["Tokio의 timeout 함수는 Future와 Duration을 받아 Result<Output, Elapsed>를 돌려준다. 안쪽 작업을 async 블록으로 만들어 넘긴다.", "let work = async { sleep(Duration::from_millis(work_ms)).await; \"done\" }; tokio::time::timeout(Duration::from_millis(limit_ms), work).await를 match로 Ok/Err 변환한다.", "1) work async 블록 정의 2) timeout(limit, work).await 3) Ok(v) => Ok(v), Err(_) => Err(\"timeout\")."]
+
+[after_solution]
+learned = "timeout이 작업을 감싸 Result로 시간 초과를 알리고, 초과 시 안쪽 Future를 drop해 취소한다는 것을 익혔다."
+why = "안쪽 sleep 타이머와 timeout 타이머가 동시에 시작된다. work_ms < limit_ms이면 sleep이 먼저 끝나 Ok(\"done\")이 되고, work_ms > limit_ms이면 timeout 타이머가 먼저 끝나 Err(Elapsed)를 반환하며 work Future가 drop된다."
+compiler = "timeout의 반환 타입은 Result<F::Output, Elapsed>다. match로 두 경우를 처리해야 함수의 Result<&str, &str>과 타입이 맞는다."
+runtime = "timeout은 안쪽 Future를 poll하다가 시간이 지나면 안쪽 Future를 drop하고 Err를 반환한다. drop된 Future의 타이머와 상태는 정리된다."
+mistakes = ["timeout의 Result에서 Elapsed를 무시하고 unwrap하는 경우", "timeout을 중첩해 바깥 timeout이 안쪽 timeout보다 짧아 의도와 다른 에러가 나는 경우", "작업이 취소될 때 부분 상태가 남지 않는지(cancellation safety) 확인하지 않는 경우"]
+real_world = "거래소 API 호출, 주문 응답 대기, 헬스 체크, 연결 수립 등 모든 외부 I/O에 타임아웃을 두는 것이 원칙이다. 타임아웃 이후 재시도/취소 정책은 별도로 설계한다."
+
+[[docs]]
+title = "tokio::select!"
+url = "https://docs.rs/tokio/latest/tokio/macro.select.html"
+
+[[docs]]
+title = "tokio::time::timeout"
+url = "https://docs.rs/tokio/latest/tokio/time/fn.timeout.html"
+
+[[docs]]
+title = "Tokio Tutorial - Select"
+url = "https://tokio.rs/tokio/tutorial/select"
+
+[[docs]]
+title = "Tokio Tutorial - Graceful Shutdown"
+url = "https://tokio.rs/tokio/tutorial/graceful-shutdown"
+
+[[docs]]
+title = "tokio_util::sync::CancellationToken"
+url = "https://docs.rs/tokio-util/latest/tokio_util/sync/struct.CancellationToken.html"

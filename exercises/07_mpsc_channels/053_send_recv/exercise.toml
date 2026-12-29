@@ -1,0 +1,37 @@
+id = "053"
+slug = "send_recv"
+title = "send와 recv"
+chapter = "07"
+chapter_title = "MPSC Channels"
+chapter_dir = "07_mpsc_channels"
+difficulty = "Beginner"
+kind = "Implementation"
+time_minutes = 6
+objective = "생산자 태스크가 bounded 채널로 값을 보내고 소비자가 모두 받는 기본 파이프라인을 만든다."
+theory = "bounded 채널에서 생산자와 소비자가 같은 태스크에 있으면 capacity를 넘는 순간 send가 영원히 기다릴 수 있다. 그래서 생산자를 tokio::spawn으로 분리한다. 생산자가 모든 값을 보내고 Sender를 drop하면 Receiver는 남은 값을 모두 받은 뒤 None을 만난다."
+apis = ["mpsc::channel", "tokio::spawn", "Sender::send().await", "while let Some(v) = rx.recv().await"]
+requirements = ["capacity 4인 채널을 만드시오.", "생산자 태스크에서 values의 각 v를 v*3으로 변환해 순서대로 보내시오.", "소비자는 채널이 닫힐 때까지 모든 값을 받아 Vec<i32>로 반환하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오."]
+manual_review = ["생산자와 소비자가 채널로 분리되어 있는지 확인한다. 생산자 태스크가 Sender를 drop해 채널을 닫아야 한다."]
+tests = ["transforms_all_values", "handles_empty_input", "works_with_more_values_than_capacity"]
+hints = ["capacity가 4인데 값이 20개라면 생산자와 소비자가 동시에 움직여야 한다. 생산자를 tokio::spawn으로 분리하고 소비자는 main에서 recv 루프를 돌린다.", "producer = tokio::spawn(async move { for v in values { tx.send(v*3).await...; } }); main은 while let Some(v) = rx.recv().await로 모은다. 생산자 태스크가 끝나면 tx가 drop되어 recv가 None을 반환한다.", "1) channel(4) 2) tx를 move한 producer spawn (v*3 전송) 3) while let Some으로 수집 4) producer.await 5) 결과 반환."]
+
+[after_solution]
+learned = "bounded 채널에서는 생산자와 소비자가 동시에 진행해야 하며, 생산자의 Sender가 drop되면 소비자의 recv 루프가 자연스럽게 종료된다는 것을 익혔다."
+why = "생산자 태스크가 4개까지 버퍼를 채우면 send에서 Pending이 되고, 소비자가 recv로 공간을 만들면 다시 깨어난다. 생산자가 모든 값을 보내고 Sender를 drop하면 버퍼를 다 비운 뒤 recv가 None을 반환한다."
+compiler = "tx가 async move 블록으로 이동하므로 생산자 태스크가 끝나면 자동으로 drop된다. rx는 main에 남아 while let으로 Option<i32>를 처리한다."
+runtime = "send와 recv는 상대가 없으면 Pending이 되어 다른 태스크가 실행될 기회를 준다. capacity 4 덕분에 생산자는 소비자보다 훨씬 앞서 메모리를 무한정 쓰지 못한다."
+mistakes = ["for v in values { tx.send(...).await }를 main에서 먼저 실행해 capacity에서 deadlock이 나는 경우", "producer의 JoinHandle을 await하지 않아 panic을 놓치는 경우", "try_send로 바꿔 값이 조용히 버려지게 하는 경우"]
+real_world = "시세 수신 태스크가 전략 태스크로 메시지를 보내는 기본 구조가 이 pipeline이다. bounded capacity로 생산 속도를 제한하고, Sender drop을 종료 신호로 사용한다."
+
+[[docs]]
+title = "tokio::sync::mpsc"
+url = "https://docs.rs/tokio/latest/tokio/sync/mpsc/index.html"
+
+[[docs]]
+title = "mpsc::channel"
+url = "https://docs.rs/tokio/latest/tokio/sync/mpsc/fn.channel.html"
+
+[[docs]]
+title = "Tokio Tutorial - Channels"
+url = "https://tokio.rs/tokio/tutorial/channels"

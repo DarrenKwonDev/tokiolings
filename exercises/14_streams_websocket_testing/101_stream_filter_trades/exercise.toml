@@ -1,0 +1,45 @@
+id = "101"
+slug = "stream_filter_trades"
+title = "StreamExt로 큰 체결만 필터링"
+chapter = "14"
+chapter_title = "Streams, WebSocket & Async Testing"
+chapter_dir = "14_streams_websocket_testing"
+difficulty = "Beginner"
+kind = "Implementation"
+time_minutes = 6
+objective = "체결 리스트 (price, qty)를 Stream으로 바꿔 min_qty 이상인 체결만 순서를 유지해 async로 반환한다."
+theory = "futures_util::stream::iter(vec)는 Vec을 Stream으로 바꾼다. StreamExt::filter는 각 아이템을 비동기 predicate(FnMut(&Item) -> Future<Output = bool>)로 걸러내고, collect().await는 남은 아이템을 Vec으로 모은다. filter의 클로저는 &Item을 받으므로 qty를 비교할 때 역참조가 필요하다. tokio-stream 없이 futures-util만으로도 futures::Stream을 다룰 수 있다."
+apis = ["futures_util::stream::iter", "StreamExt::filter", "futures_util::future::ready", "StreamExt::collect"]
+requirements = ["입력 trades의 순서를 유지하시오.", "qty >= min_qty인 체결만 반환하시오.", "빈 입력은 빈 Vec을 반환하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오.", "입력을 정렬하거나 중복을 제거하지 마시오."]
+manual_review = []
+tests = ["filters_below_threshold", "keeps_order_and_duplicates", "includes_exact_threshold", "handles_empty_input"]
+hints = ["Vec을 futures_util::stream::iter로 Stream으로 바꾼 뒤 StreamExt 메서드를 체이닝한다.", "filter의 predicate는 &(i64, u64)를 받는다. futures_util::future::ready(*qty >= min_qty)를 돌려주면 된다.", "stream::iter(trades).filter(...).collect().await를 반환하면 반환 타입 Vec<(i64, u64)>가 추론된다."]
+
+[after_solution]
+learned = "Vec을 Stream으로 바꿔 비동기 필터를 적용하고 collect로 다시 모으는 기본 변환을 익혔다."
+why = "StreamExt::filter는 동기 Iterator::filter와 달리 비동기 predicate를 받는다. 각 아이템에 대해 Future<bool>이 완료돼야 다음 아이템으로 넘어가므로 I/O나 sleep이 섞인 조건도 같은 체인에서 표현할 수 있다."
+compiler = "카레 체인에서 반환 타입이 정해져 있으므로 collect()의 타입은 반환 타입 Vec<(i64, u64)>에서 추론된다. filter 클로저가 &Item을 받는다는 점을 모르면 역참조 오류가 난다."
+runtime = "iter 스트림은 즉시 Ready를 반환한다. collect().await는 하나의 Future로 폴링되며, 모든 아이템이 준비돼 있으면 한 번의 폴링 흐름에서 Vec을 완성한다."
+mistakes = ["filter 클로저에서 qty를 역참조하지 않아 &u64와 u64를 비교하다 컴파일 오류가 난다.", "collect()에 turbofish를 붙이지 않아도 되지만, 중간 변수에 담을 때는 타입 어노테이션이 필요할 수 있다.", "min_qty 경계값을 strict(>)로 비교해 기준 수량과 같은 체결을 누락한다."]
+real_world = "체결 테이프(tape)에서 대량 체결만 골라내거나, 시세 업데이트 중 특정 가격대만 전략으로 흘려보낼 때 같은 Stream 파이프라인을 쓴다."
+
+[[docs]]
+title = "futures_util::StreamExt"
+url = "https://docs.rs/futures/latest/futures/stream/trait.StreamExt.html"
+
+[[docs]]
+title = "tokio-stream"
+url = "https://docs.rs/tokio-stream/latest/tokio_stream/"
+
+[[docs]]
+title = "tokio-tungstenite"
+url = "https://docs.rs/tokio-tungstenite/latest/tokio_tungstenite/"
+
+[[docs]]
+title = "tokio::test macro"
+url = "https://docs.rs/tokio/latest/tokio/attr.test.html"
+
+[[docs]]
+title = "tokio::time::pause / advance"
+url = "https://docs.rs/tokio/latest/tokio/time/fn.pause.html"

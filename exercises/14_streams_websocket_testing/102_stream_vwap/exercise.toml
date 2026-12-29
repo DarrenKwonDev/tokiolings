@@ -1,0 +1,45 @@
+id = "102"
+slug = "stream_vwap"
+title = "Stream fold로 VWAP 계산"
+chapter = "14"
+chapter_title = "Streams, WebSocket & Async Testing"
+chapter_dir = "14_streams_websocket_testing"
+difficulty = "Beginner"
+kind = "Implementation"
+time_minutes = 8
+objective = "체결 스트림의 거래량 가중 평균 가격(VWAP)을 StreamExt::fold로 계산한다. 수량 0인 체결은 무시하고 거래량이 없으면 None을 반환한다."
+theory = "VWAP = sum(price * qty) / sum(qty)다. 단순 가격 평균과 달리 거래량이 큰 체결에 더 큰 가중치를 준다. StreamExt::fold(init, f)는 스트림을 하나의 값으로 접는다. f는 (누적값, 아이템)을 받아 Future<Output = 누적값>을 반환하므로 async 블록으로도 누적할 수 있다. 금액 합은 i128, 수량 합은 u128로 두면 i64/u64 체결에서도 넘침을 피할 수 있다."
+apis = ["StreamExt::fold", "stream::iter", "StreamExt::filter", "f64 변환"]
+requirements = ["qty == 0인 체결은 합계에서 제외하시오.", "notional = sum(price as i128 * qty as i128), volume = sum(qty as u128)을 구하시오.", "volume이 0이면 None, 아니면 Some(notional as f64 / volume as f64)을 반환하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오.", "중간 합을 f64로 누적하지 말고 정수로 합산한 뒤 마지막에 나누시오."]
+manual_review = []
+tests = ["weighted_average_respects_quantity", "ignores_zero_quantity", "returns_none_without_volume", "computes_mid_price"]
+hints = ["StreamExt::filter로 qty > 0만 남긴 뒤 fold로 (notional, volume) 튜플을 누적한다.", "fold의 누적 함수는 async move 블록을 반환해도 된다. (notional + price as i128 * qty as i128, volume + qty as u128)", "마지막에 volume == 0이면 None, 아니면 Some(notional as f64 / volume as f64)를 반환한다."]
+
+[after_solution]
+learned = "스트림을 (금액 합, 수량 합)으로 fold하고 마지막에 나누는 VWAP 계산을 익혔다."
+why = "StreamExt::fold는 스트림을 소비하며 상태를 누적하는 범용 도구다. 정수 누적으로 합산한 뒤 마지막에 한 번만 f64로 나누면 부동소수점 오차 누적을 줄이고 큰 체결에서도 중간값 정밀도를 유지한다."
+compiler = "fold의 초기값 (0i128, 0u128)이 누적 타입을 결정한다. 클로저가 async move 블록을 반환하므로 price/qty(복사 가능한 값)가 Future 안으로 이동한다. collect/map의 타입 추론도 반환 타입과 맞물린다."
+runtime = "fold는 각 아이템마다 클로저가 돌려준 Future를 poll한 뒤 다음 아이템으로 넘어간다. ready 기반 iter 스트림에서는 모든 누적이 즉시 완료된다."
+mistakes = ["단순 산술 평균(prices.iter().sum()/len)을 계산하면 VWAP과 달라진다.", "수량 0인 체결을 포함하면 없는 거래가 가격 평균을 왜곡한다.", "f64로 중간 합을 누적해 큰 수량에서 정밀도가 떨어질 수 있다."]
+real_world = "체결/호가 스트림에서 일중 VWAP, 심볼별 평균 체결가, 슬리피지 기준가를 계산할 때 사용한다. 실제 시스템에서는 시간 구간(예: 5분 봉) 단위로 fold 결과를 리셋한다."
+
+[[docs]]
+title = "futures_util::StreamExt"
+url = "https://docs.rs/futures/latest/futures/stream/trait.StreamExt.html"
+
+[[docs]]
+title = "tokio-stream"
+url = "https://docs.rs/tokio-stream/latest/tokio_stream/"
+
+[[docs]]
+title = "tokio-tungstenite"
+url = "https://docs.rs/tokio-tungstenite/latest/tokio_tungstenite/"
+
+[[docs]]
+title = "tokio::test macro"
+url = "https://docs.rs/tokio/latest/tokio/attr.test.html"
+
+[[docs]]
+title = "tokio::time::pause / advance"
+url = "https://docs.rs/tokio/latest/tokio/time/fn.pause.html"

@@ -1,0 +1,37 @@
+id = "079"
+slug = "notify_permit"
+title = "Notify"
+chapter = "10"
+chapter_title = "Synchronization and Load Control"
+chapter_dir = "10_synchronization_and_load_control"
+difficulty = "Intermediate"
+kind = "Behavioral Experiment"
+time_minutes = 6
+objective = "notify_one이 대기자가 없을 때도 permit을 저장해 이후 notified().await가 즉시 완료된다는 것을 확인한다."
+theory = "Notify::notify_one()은 현재 대기 중인 태스크를 하나 깨우고, 대기자가 없으면 permit를 하나 저장한다. 나중에 notified().await를 호출하면 저장된 permit를 소비해 즉시 완료된다. 반면 notify_waiters()는 현재 등록된 대기자만 깨우고 permit를 저장하지 않으므로, 대기자가 없을 때 호출하면 신호가 사라진다."
+apis = ["tokio::sync::Notify", "Notify::notified", "Notify::notify_one", "Notify::notify_waiters", "tokio::time::timeout"]
+requirements = ["Notify를 만드시오.", "waiter를 기다리기 전에 notify_one()을 호출하시오.", "notified().await가 10ms timeout 안에 완료되면 true, timeout이면 false를 반환하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오."]
+manual_review = []
+tests = ["stored_permit_is_not_lost", "waiter_completes_without_waiting", "repeatable"]
+hints = ["notify_one은 대기자가 없으면 permit를 하나 저장한다. 이후 notified().await는 그 permit를 소비해 즉시 완료된다.", "let notify = Notify::new(); notify.notify_one(); let waiter = async { notify.notified().await; true }; timeout(Duration::from_millis(10), waiter).await.unwrap_or(false)", "1) Notify 생성 2) notify_one() 3) notified().await 뒤 true를 반환하는 async 블록 4) 10ms timeout으로 감싸 unwrap_or(false)."]
+
+[after_solution]
+learned = "Notify::notify_one은 대기자가 없을 때도 permit를 저장하지만 notify_waiters는 저장하지 않는다는 차이를 실험으로 확인했다."
+why = "notify_one은 permit를 세마포어 카운터처럼 저장한다. 이후 notified() Future가 poll될 때 permit를 소비해 즉시 Ready가 된다. notify_waiters는 현재 등록된 waiter만 깨우고 permit를 남기지 않아, 아무도 없을 때 호출하면 waiter는 timeout까지 기다리게 된다."
+compiler = "notified()는 NotifyWait Future를 반환하며 .await로 완료를 기다린다. waiter async 블록은 bool을 반환하고 timeout의 Output은 Result<bool, Elapsed>다."
+runtime = "notify_one은 permit 카운터를 최대 1까지 증가시키고 대기자가 있으면 그중 하나를 깨운다. 여러 번 호출해도 저장되는 permit는 최대 1개다. notify_waiters는 대기자만 깨운다."
+mistakes = ["notify_waiters를 먼저 호출해 permit를 잃는 경우", "notify_one을 여러 번 호출하면 permit가 여러 개 저장된다고 생각하는 경우(최대 1개)", "notified() Future를 만들기만 하고 await하지 않는 경우"]
+real_world = "notify_one은 작업 큐에 새 항목이 생겼음을 워커 하나에게 알리는 데 적합하다. notify_waiters는 설정 리로드처럼 현재 대기 중인 모든 태스크를 깨우되, 과거 신호를 저장할 필요가 없을 때 사용한다."
+
+[[docs]]
+title = "tokio::sync::Semaphore"
+url = "https://docs.rs/tokio/latest/tokio/sync/struct.Semaphore.html"
+
+[[docs]]
+title = "tokio::sync::Barrier"
+url = "https://docs.rs/tokio/latest/tokio/sync/struct.Barrier.html"
+
+[[docs]]
+title = "tokio::sync::Notify"
+url = "https://docs.rs/tokio/latest/tokio/sync/struct.Notify.html"

@@ -1,0 +1,33 @@
+id = "004"
+slug = "scoped_threads"
+title = "Scoped Threads"
+chapter = "00"
+chapter_title = "Rust Concurrency Foundations"
+chapter_dir = "00_concurrency_foundations"
+difficulty = "Beginner"
+kind = "Implementation"
+time_minutes = 6
+objective = "thread::scope로 지역 데이터를 빌리는 스레드를 만들고, 두 조각의 합을 구한다."
+theory = "thread::scope는 스코프가 끝나기 전에 내부 스레드가 모두 종료되도록 보장한다. 덕분에 스레드가 스코프 밖의 지역 변수를 빌릴 수 있고 'static이 필요 없다. 이 문제에서는 슬라이스를 앞/뒤 절반으로 나눠 두 스코프 스레드에서 합을 계산한다."
+apis = ["std::thread::scope", "Scope::spawn", "ScopedJoinHandle::join"]
+requirements = ["thread::scope를 사용해 values 슬라이스를 두 부분으로 나누어 병렬로 합을 구하시오.", "두 부분합을 더해 반환하시오.", "빈 슬라이스는 0을 반환하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오.", "입력 슬라이스를 복제하거나 소유권을 가져가지 마시오."]
+manual_review = ["thread::scope와 두 개의 스코프 스레드를 실제로 사용했는지 확인한다. 단순히 values.iter().sum()으로도 테스트는 통과한다."]
+tests = ["empty_slice", "single_element", "even_and_odd_lengths", "negative_values", "borrowed_input_stays_usable"]
+hints = ["스레드가 &[i64]를 빌릴 수 있도록 스코프 기반 스레드 기능이 필요하다. 일반 thread::spawn은 'static을 요구한다.", "std::thread::scope(|scope| { ... }) 안에서 scope.spawn(|| ...)을 호출하면 지역 슬라이스를 빌릴 수 있다. 각 JoinHandle은 join()으로 결과를 꺼낸다.", "1) 비었으면 0 반환 2) mid = len/2 3) scope 안에서 [..mid]와 [mid..] 합을 각각 spawn 4) 두 join 결과를 더한다."]
+
+[after_solution]
+learned = "thread::scope가 스코프 내 모든 스레드의 종료를 보장하기 때문에 non-'static 빌림이 가능하다는 것을 확인했다."
+why = "scope는 클로저가 반환되기 전에 spawn된 스레드를 모두 join한다. 따라서 빌린 슬라이스가 스레드보다 먼저 사라지는 일이 없고, 컴파일러가 이를 허용한다."
+compiler = "값을 복제하지 않고 &[i64]를 스코프 스레드로 빌려줄 수 있다. 스코프 밖으로 JoinHandle이나 참조가 새어 나가지 못하도록 수명이 제한된다."
+runtime = "각 스코프 스레드는 별도 OS 스레드에서 합을 계산한다. 스코프 종료 시 자동 join이 일어나며 panic한 스레드가 있으면 scope가 panic한다."
+mistakes = ["mid를 잘못 계산해 원소를 빠뜨리거나 중복하는 경우", "스코프 밖에서 join 결과를 사용하려는 경우", "작은 입력에서도 무조건 스레드를 만들어 오버헤드가 커지는 경우"]
+real_world = "큰 배열/슬라이스를 복사하지 않고 청크 단위로 병렬 처리할 때 유용하다. Rayon의 par_iter는 이 아이디어를 작업 훔치기(work stealing)까지 확장한 라이브러리다."
+
+[[docs]]
+title = "std::thread"
+url = "https://doc.rust-lang.org/std/thread/index.html"
+
+[[docs]]
+title = "Rust Atomics and Locks - Chapter 1: Basics"
+url = "https://marabos.nl/atomics/basics.html"

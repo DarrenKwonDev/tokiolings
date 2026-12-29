@@ -1,0 +1,37 @@
+id = "059"
+slug = "producer_consumer_pipeline"
+title = "Producer-Consumer 시스템"
+chapter = "07"
+chapter_title = "MPSC Channels"
+chapter_dir = "07_mpsc_channels"
+difficulty = "Advanced"
+kind = "Mini Project"
+time_minutes = 15
+objective = "두 단계 변환 파이프라인을 bounded mpsc 채널 두 개로 연결하고, 모든 Sender가 적시에 drop되어 정상 종료되게 한다."
+theory = "producer -> stage1(×2) -> stage2(+1) -> collector 구조를 만든다. producer는 첫 채널로 보내고 Sender를 drop한다. stage1은 첫 채널에서 받아 두 번째 채널로 보내고 자신의 Sender를 drop한다. collector는 두 번째 채널이 닫힐 때까지 받는다. capacity가 작아도 각 단계가 동시에 동작하므로 backpressure가 전파되며 데이터 손실 없이 흐른다. 단계별로 '들고 있는 Sender'가 하나라도 남으면 종료되지 않는다."
+apis = ["mpsc::channel", "tokio::spawn", "while let Some", "Sender drop", "backpressure pipeline"]
+requirements = ["capacity가 0이면 1로 간주하시오.", "producer는 items를 순서대로 첫 채널에 보내고 Sender를 drop하시오.", "stage1은 받은 v를 v*2로 변환해 둘째 채널로 보내고 Sender를 drop하시오.", "collector는 둘째 채널이 닫힐 때까지 결과를 모아 순서대로 반환하시오.", "두 태스크의 panic을 await로 확인하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오."]
+manual_review = ["stage1과 collector가 각 단계에서 Sender를 남기지 않고 drop하는지 확인한다."]
+tests = ["transforms_in_order", "handles_empty_input", "works_with_capacity_one_and_many_items"]
+hints = ["세 단계를 각각 태스크로 분리한다: producer -> stage1 -> collector. 각 단계는 입력 채널의 Sender가 모두 drop되면 recv가 None을 받아 루프를 끝내고, 자신의 출력 Sender도 drop된다.", "input 채널과 output 채널을 각각 capacity로 만든다. producer는 input_tx를 move해 보내고, stage1은 input_rx와 output_tx를 move해 v*2를 보내며, main은 output_rx에서 받아 +1 한다. output_tx를 main에서 clone해 두면 절대 닫히지 않으므로 주의한다.", "1) input/output channel 생성 2) producer spawn (items.send) 3) stage1 spawn (recv → *2 → send) 4) main은 output_rx.recv 루프로 +1 수집 5) producer/stage1 await 6) 결과 반환."]
+
+[after_solution]
+learned = "여러 단계의 producer-consumer 파이프라인에서 각 단계가 자신의 Sender를 정확히 drop해야 종료가 전파되며, bounded 채널이 단계 사이 backpressure를 자연스럽게 만든다는 것을 익혔다."
+why = "producer가 items를 모두 보내고 input_tx를 drop하면 stage1의 recv가 None을 만난다. 그러면 stage1도 output_tx를 drop해 main의 recv 루프가 끝난다. capacity가 1이어도 세 태스크가 동시에 진행하며 생산/소비를 번갈아 하므로 deadlock 없이 200개가 흐른다."
+compiler = "각 Sender/Receiver가 async move 블록으로 이동하므로 소유권이 명확하다. 원본을 main에 남겨 두면 컴파일은 되지만 런타임에 채널이 닫히지 않는다."
+runtime = "bounded 채널이 가득 차면 앞 단계가 Pending이 되고, 뒤 단계가 소비하면 공간이 생겨 깨어난다. backpressure가 파이프라인 전체로 전파된다."
+mistakes = ["main에서 output_tx를 clone해 들고 있어 collector가 끝나지 않는 경우", "stage1에서 recv 루프를 끝내지 않거나 Sender를 어딘가에 저장하는 경우", "각 태스크의 JoinHandle을 await하지 않아 panic을 놓치는 경우"]
+real_world = "시세 파서 -> 정규화 -> 전략 -> 주문이라는 거래 시스템 파이프라인의 축소판이다. 각 단계 사이 bounded 채널을 두면 느린 단계가 앞 단계를 자연스럽게 제어한다. 최종 프로젝트(Chapter 13)에서 이 구조를 다시 사용한다."
+
+[[docs]]
+title = "tokio::sync::mpsc"
+url = "https://docs.rs/tokio/latest/tokio/sync/mpsc/index.html"
+
+[[docs]]
+title = "mpsc::channel"
+url = "https://docs.rs/tokio/latest/tokio/sync/mpsc/fn.channel.html"
+
+[[docs]]
+title = "Tokio Tutorial - Channels"
+url = "https://tokio.rs/tokio/tutorial/channels"

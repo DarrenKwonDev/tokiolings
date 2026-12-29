@@ -1,0 +1,41 @@
+id = "037"
+slug = "async_block_capture"
+title = "async block의 캡처"
+chapter = "05"
+chapter_title = "Ownership in Async Rust"
+chapter_dir = "05_ownership_in_async"
+difficulty = "Intermediate"
+kind = "Implementation"
+time_minutes = 6
+objective = "async 블록이 &mut 참조를 빌려 캡처하고 await 후 변경 결과가 원본에 남는 것을 확인한다."
+theory = "async 블록은 본문이 필요로 하는 방식으로 주변 변수를 캡처한다. `&mut Vec<i32>`를 push하는 async 블록은 그 참조를 빌려 캡처한다. await가 끝나면 빌림이 끝나고 원본 Vec에는 변경이 남아 있다. Future가 완료된 뒤에야 호출자가 buf를 다시 사용할 수 있다."
+apis = ["async block capturing &mut", "Vec::push", ".await"]
+requirements = ["async 블록 안에서 buf.push(value)를 수행하고 buf.len()을 반환하시오.", "그 async 블록을 await해 새 길이를 반환하시오.", "호출자의 buf에 value가 실제로 추가되어야 하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오.", "buf를 복제(clone)하여 작업하지 마시오."]
+manual_review = ["buf를 직접 변경하는 async 블록을 만들고 await했는지 확인한다."]
+tests = ["appends_and_returns_new_len", "works_repeatedly", "works_on_empty_buffer"]
+hints = ["async 블록이 buf: &mut Vec<i32>를 빌려 캡처하면 블록 안에서 push할 수 있다. Future가 끝나면 빌림도 끝난다.", "let future = async { buf.push(value); buf.len() }; 그다음 future.await를 반환한다.", "1) async 블록 안에서 buf.push(value) 2) buf.len()을 블록의 마지막 값으로 3) future.await 반환."]
+
+[after_solution]
+learned = "async 블록이 가변 참조를 빌려 캡처할 수 있고, await가 끝나면 원본에 변경이 남으며 호출자가 다시 buf를 사용할 수 있다는 것을 확인했다."
+why = "async 블록은 buf에 대한 &mut 참조를 캡처한다. Future가 await되어 완료되면 블록 안의 push가 실행되고 len이 반환된다. Future는 그 시점에 drop되어 빌림이 해제되므로 호출자가 buf를 읽을 수 있다."
+compiler = "Future는 buf를 빌린 동안만 살아 있다. future.await가 끝나기 전에 buf를 사용하려 하면 borrow checker가 막는다. clone을 하지 않으므로 원본 변경이 보장된다."
+runtime = "이 async 블록은 첫 poll에서 push와 len을 모두 실행하고 즉시 Ready를 반환한다."
+mistakes = ["async move를 붙여 &mut 참조 자체를 move해도 되지만, 원본 Vec을 move하려 하면 함수 인자와 충돌한다", "Future를 await하지 않고 버려 변경이 사라지는 경우", "block 안에서 push한 값을 반환하지 않아 길이와 내용이 어긋나는 경우"]
+real_world = "비동기 함수에서 상태를 잠시 빌려 갱신하는 코드는 흔하다. 다만 Future를 await하지 않고 저장해 두면 빌림이 오래 유지되어 borrow checker 오류가 난다. 그럴 때는 소유권을 넘기는 async move를 고려한다."
+
+[[docs]]
+title = "Tokio Tutorial - Spawning: 'static and Send"
+url = "https://tokio.rs/tokio/tutorial/spawning"
+
+[[docs]]
+title = "tokio::task::LocalSet"
+url = "https://docs.rs/tokio/latest/tokio/task/struct.LocalSet.html"
+
+[[docs]]
+title = "tokio::task::spawn_local"
+url = "https://docs.rs/tokio/latest/tokio/task/fn.spawn_local.html"
+
+[[docs]]
+title = "std::rc::Rc"
+url = "https://doc.rust-lang.org/std/rc/struct.Rc.html"

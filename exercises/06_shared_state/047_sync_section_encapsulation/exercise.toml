@@ -1,0 +1,41 @@
+id = "047"
+slug = "sync_section_encapsulation"
+title = "동기 함수로 임계 영역 캡슐화"
+chapter = "06"
+chapter_title = "Shared State"
+chapter_dir = "06_shared_state"
+difficulty = "Intermediate"
+kind = "Debugging"
+time_minutes = 7
+objective = "std::sync::Mutex 보호 구간을 작은 동기 블록으로 캡슐화해 await 전에 guard를 확실히 해제한다."
+theory = "std::sync::Mutex를 async 코드에서 쓸 때는 lock을 잡은 채 await하지 않아야 한다. 가장 안전한 방법은 '필요한 대기(barrier.wait().await)를 먼저 끝내고, 그 다음 짧은 동기 블록 { lock, 갱신, 값 읽기 }을 실행하는 것'이다. 이렇게 하면 Future는 Send로 유지되고 잠금 시간도 최소화된다."
+apis = ["std::sync::Mutex", "tokio::sync::Barrier", "block scope for drop", "tokio::spawn"]
+requirements = ["barrier.wait().await으로 모든 참가자가 도착할 때까지 기다리시오.", "그 후 counter를 잠그고 1 증가시킨 새 값을 반환하시오.", "MutexGuard를 await 너머로 유지하지 마시오."]
+constraints = ["함수 시그니처를 변경하지 마시오."]
+manual_review = ["Barrier 대기 전에 lock을 잡지 않고, lock 블록이 await 없이 끝나는지 확인한다."]
+tests = ["increments_after_all_arrive", "preserves_existing_value", "zero_workers"]
+hints = ["std::sync::MutexGuard는 Send가 아니다. barrier.wait().await 전에 lock을 잡으면 Future가 !Send가 되어 tokio::spawn이 컴파일되지 않는다.", "barrier.wait().await을 먼저 끝내고, 그다음 { let mut guard = counter.lock()...; *guard += 1; *guard } 블록으로 갱신한다.", "1) barrier.wait().await 2) 블록 안에서 lock, +1, 새 값 복사 3) 블록이 끝나 guard drop 4) 새 값 반환."]
+
+[after_solution]
+learned = "std::sync::Mutex를 async 코드에서 안전하게 쓰려면 lock 블록을 await 바깥에 두어야 하며, 이렇게 하면 Future가 Send로 유지되고 임계 영역도 짧아진다는 것을 익혔다."
+why = "barrier.wait().await이 끝난 뒤에만 lock을 잡으므로 guard가 await를 가로지르지 않는다. 각 태스크는 짧게 lock을 잡고 +1한 값을 복사한 뒤 guard를 drop한다. 그 값들이 1..4가 된다."
+compiler = "수정 전 코드는 guard가 barrier.wait().await를 가로질러 살아 있어 Future: !Send가 되고 tokio::spawn에서 오류가 난다. 블록으로 감싸면 guard의 수명이 await 앞에서 끝나 Future가 Send가 된다."
+runtime = "Barrier가 모든 태스크를 동시에 출발시킨 뒤 각 태스크가 짧게 lock을 잡는다. std Mutex는 짧은 임계 영역에서 경쟁할 때 효율적이다."
+mistakes = ["lock을 먼저 잡고 await하는 경우", "lock을 잡은 채로 복잡한 계산을 해 임계 영역을 길게 만드는 경우", "Barrier 참가자 수를 잘못 세어 deadlock을 만드는 경우"]
+real_world = "공유 카운터/캐시를 async 핸들러에서 갱신할 때의 정석 패턴이다. 'await는 lock 바깥, lock 안은 동기 코드만'을 규칙으로 삼으면 Send 오류와 성능 문제를 동시에 줄일 수 있다."
+
+[[docs]]
+title = "Tokio Tutorial - Shared State"
+url = "https://tokio.rs/tokio/tutorial/shared-state"
+
+[[docs]]
+title = "tokio::sync::Mutex"
+url = "https://docs.rs/tokio/latest/tokio/sync/struct.Mutex.html"
+
+[[docs]]
+title = "tokio::sync::RwLock"
+url = "https://docs.rs/tokio/latest/tokio/sync/struct.RwLock.html"
+
+[[docs]]
+title = "std::sync::Mutex"
+url = "https://doc.rust-lang.org/std/sync/struct.Mutex.html"

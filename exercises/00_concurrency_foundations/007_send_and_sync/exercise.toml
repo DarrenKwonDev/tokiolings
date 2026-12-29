@@ -1,0 +1,33 @@
+id = "007"
+slug = "send_and_sync"
+title = "Send와 Sync"
+chapter = "00"
+chapter_title = "Rust Concurrency Foundations"
+chapter_dir = "00_concurrency_foundations"
+difficulty = "Beginner"
+kind = "Prediction"
+time_minutes = 6
+objective = "대표적인 타입들의 Send/Sync 여부를 예측하고, auto trait가 스레드 안전성과 어떻게 연결되는지 이해한다."
+theory = "Send는 값이 스레드 사이를 이동할 수 있음을, Sync는 &T가 여러 스레드에 공유될 수 있음을 나타내는 marker trait다. 대부분 자동으로 파생된다. Rc는 참조 카운트를 비원자적으로 바꾸므로 !Send, !Sync다. Cell은 &Cell로 값을 바꿀 수 있어 !Sync지만, 소유권째 옮기는 것은 가능하므로 T: Send이면 Send다. Arc<Mutex<T>>는 Send+Sync이고, std::sync::MutexGuard는 !Send다. 이 문제는 실행 전에 답을 예측해 구조체에 채우는 Prediction 유형이다."
+apis = ["std::marker::Send", "std::marker::Sync", "Rc<T>", "Cell<T>", "Arc<Mutex<T>>", "MutexGuard<'_, T>"]
+requirements = ["Rc<i32>의 Send/Sync 여부를 채우시오.", "Cell<i32>의 Send/Sync 여부를 채우시오.", "Arc<Mutex<i32>>의 Send/Sync 여부를 채우시오.", "std::sync::MutexGuard<'_, i32>의 Send 여부를 채우시오."]
+constraints = ["answers 함수의 반환 타입과 필드 이름을 변경하지 마시오.", "실제로 타입을 스레드에 넘겨 보는 우회 대신 타입의 성질을 근거로 답하시오."]
+manual_review = []
+tests = ["rc_answers", "cell_answers", "arc_mutex_answers", "mutex_guard_answer"]
+hints = ["Send는 소유권을 다른 스레드로 넘길 수 있는가, Sync는 &T를 여러 스레드가 동시에 쓸 수 있는가 하는 질문이다.", "Rc는 참조 카운트를 비원자적으로 수정한다. Cell은 &Cell만으로 값을 바꿀 수 있다. MutexGuard는 보통 특정 스레드가 획득한 잠금을 나타낸다. std의 MutexGuard는 !Send다.", "Rc: 둘 다 false. Cell<i32>: i32는 Send이므로 Cell도 Send, 하지만 !Sync. Arc<Mutex<i32>>: 소유권 공유와 상호 배제가 모두 안전하므로 둘 다 true. MutexGuard: false."]
+
+[after_solution]
+learned = "Send/Sync는 데이터 레이스를 타입 수준에서 막는 auto trait이며, 내부 가변성(interior mutability)의 종류에 따라 결과가 달라진다는 것을 예측했다."
+why = "Rc의 비원자적 카운트는 두 스레드가 동시에 clone/drop하면 깨진다. Cell은 동기화 없이 공유 참조로 값을 바꿀 수 있어 !Sync다. Mutex는 한 번에 하나만 접근하게 해 Arc<Mutex<T>>를 안전하게 공유한다. std MutexGuard는 획득한 스레드와 잠금 해제가 묶여 있어 이동할 수 없다."
+compiler = "Send/Sync는 unsafe auto trait로, 필드들의 성질로부터 자동 파생된다. 컴파일러는 tokio::spawn 같은 곳에서 Future: Send를 요구해 데이터 레이스를 컴파일 타임에 차단한다."
+runtime = "이 문제는 런타임 동작이 아니라 타입 검사 규칙을 다룬다. Send/Sync 위반은 실행 중 오류가 아니라 컴파일 오류로 나타난다."
+mistakes = ["Cell과 Mutex를 모두 '내부 가변성'이라는 이유로 같은 성질로 취급하는 경우", "MutexGuard를 await 너머로 들고 가도 된다고 생각하는 경우", "Sync가 곧 Send라고 생각하는 경우(Cell이 반례)"]
+real_world = "tokio::spawn은 Future + Send + 'static을 요구한다. 어떤 값을 async move 블록에 캡처할 수 있는지, 왜 Rc를 await 너머로 들고 가면 spawn이 거부되는지 판단하는 기준이 이 두 trait이다."
+
+[[docs]]
+title = "std::thread"
+url = "https://doc.rust-lang.org/std/thread/index.html"
+
+[[docs]]
+title = "Rust Atomics and Locks - Chapter 1: Basics"
+url = "https://marabos.nl/atomics/basics.html"

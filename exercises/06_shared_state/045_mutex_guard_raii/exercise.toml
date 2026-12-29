@@ -1,0 +1,41 @@
+id = "045"
+slug = "mutex_guard_raii"
+title = "MutexGuard와 RAII"
+chapter = "06"
+chapter_title = "Shared State"
+chapter_dir = "06_shared_state"
+difficulty = "Beginner"
+kind = "Implementation"
+time_minutes = 5
+objective = "MutexGuard가 스코프를 벗어날 때 자동으로 잠금을 해제하는 RAII 동작을 확인한다."
+theory = "Mutex::lock()은 MutexGuard를 반환한다. MutexGuard는 Deref/DerefMut로 내부 값에 접근하게 하고, drop될 때 뮤텍스를 해제한다. 함수가 반환되면 지역 guard는 자동으로 drop되므로 별도의 unlock 호출이 필요 없다. std::mem::forget으로 guard를 잊으면 잠금이 영원히 풀리지 않는다."
+apis = ["Mutex::lock", "MutexGuard", "Drop", "Mutex::try_lock"]
+requirements = ["mutex를 잠그고 value를 Vec 끝에 push하시오.", "push 후 Vec의 길이를 반환하시오.", "함수가 끝나면 잠금이 해제되어야 하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오."]
+manual_review = ["MutexGuard를 함수 밖으로 빼돌리거나 forget하지 않고 스코프 종료로 해제하는지 확인한다."]
+tests = ["pushes_and_returns_len", "lock_is_available_after_return", "repeated_calls_do_not_deadlock"]
+hints = ["MutexGuard는 스코프를 벗어나면 자동으로 drop되면서 잠금을 풉니다. 직접 unlock할 필요가 없습니다.", "let mut guard = mutex.lock().unwrap(); guard.push(value); 그다음 guard.len()을 반환하면 함수 종료 시 guard가 drop됩니다.", "1) guard = mutex.lock().unwrap() 2) guard.push(value) 3) guard.len() 반환."]
+
+[after_solution]
+learned = "MutexGuard의 Drop이 잠금 해제를 자동으로 수행하므로 잠금 범위는 guard의 스코프와 같다는 것을 확인했다."
+why = "함수가 반환될 때 지역 변수 guard가 drop되고, MutexGuard의 Drop 구현이 뮤텍스를 해제한다. 그래서 다음 try_lock이 성공한다. forget을 쓰면 Drop이 실행되지 않아 잠금이 영원히 남는다."
+compiler = "MutexGuard는 DerefMut를 구현하므로 &mut *guard로 Vec을 수정할 수 있다. guard.len()은 Vec::len으로 자동 역참조된다. Non-lexical lifetime 덕분에 마지막 사용 뒤 guard가 조기 drop될 수도 있다."
+runtime = "std::sync::Mutex는 OS 스레드를 블로킹할 수 있는 동기 프리미티브다. 임계 영역이 짧기 때문에 여기서는 async가 필요 없다."
+mistakes = ["guard를 std::mem::forget하거나 ManuallyDrop으로 감싸 잠금을 누수하는 경우", "lock을 중첩 호출해 자기 자신을 기다리는 deadlock을 만드는 경우", "guard를 drop한 뒤 내부 값 참조를 계속 쓰려는 경우"]
+real_world = "RAII 기반 잠금은 panic이 나도 unwinding 중 guard가 drop되어 잠금이 풀린다는 장점이 있다. 임계 영역을 함수로 캡슐화하면 잠금 범위를 눈으로 확인하기 쉬워진다."
+
+[[docs]]
+title = "Tokio Tutorial - Shared State"
+url = "https://tokio.rs/tokio/tutorial/shared-state"
+
+[[docs]]
+title = "tokio::sync::Mutex"
+url = "https://docs.rs/tokio/latest/tokio/sync/struct.Mutex.html"
+
+[[docs]]
+title = "tokio::sync::RwLock"
+url = "https://docs.rs/tokio/latest/tokio/sync/struct.RwLock.html"
+
+[[docs]]
+title = "std::sync::Mutex"
+url = "https://doc.rust-lang.org/std/sync/struct.Mutex.html"

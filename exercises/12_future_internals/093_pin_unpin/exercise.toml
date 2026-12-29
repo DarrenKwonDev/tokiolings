@@ -1,0 +1,53 @@
+id = "093"
+slug = "pin_unpin"
+title = "Pin과 Unpin 기초"
+chapter = "12"
+chapter_title = "Future Internals"
+chapter_dir = "12_future_internals"
+difficulty = "Advanced"
+kind = "Implementation"
+time_minutes = 12
+objective = "PhantomPinned로 !Unpin인 Future를 정의하고, Box::pin으로 고정한 뒤 Cell을 통해 상태를 갱신한다."
+theory = "Pin<P>는 '이 값은 더 이상 이동하지 않는다'는 계약을 타입으로 감싼다. Unpin인 타입은 이동해도 안전하므로 Pin<&mut T>에서 &mut T를 꺼낼 수 있지만, PhantomPinned 필드를 가진 타입은 !Unpin이므로 그럴 수 없다. !Unpin Future를 poll할 때 내부 상태를 바꾸려면 unsafe 없이 Cell/UnsafeCell 같은 interior mutability를 사용하거나 핀 프로젝션 라이브러리를 쓴다. 여기서는 Cell<u32>로 남은 횟수를 갱신하는 PinnedCountdown을 만든다."
+apis = ["std::pin::Pin", "std::marker::PhantomPinned", "std::cell::Cell", "Box::pin", "Pin::as_mut"]
+requirements = ["PinnedCountdown::new(start)는 remaining=start, _pin=PhantomPinned인 값을 만드시오.", "poll에서 remaining == 0이면 Poll::Ready(0)을 반환하시오.", "remaining > 0이면 remaining을 1 감소시키고 wake_by_ref() 후 Poll::Pending을 반환하시오."]
+constraints = ["구조체 필드와 함수 시그니처를 변경하지 마시오.", "unsafe를 사용하지 마시오."]
+manual_review = []
+tests = ["counts_down_while_pinned", "zero_ready_immediately", "wakes_for_each_pending_poll"]
+hints = ["PinnedCountdown은 PhantomPinned 때문에 !Unpin이다. Pin<&mut Self>를 &mut Self로 바꾸려 하지 말고, Cell<u32>의 get/set으로 값을 다룬다.", "new는 Cell::new(start)와 PhantomPinned로 만든다. poll에서는 self.remaining.get()이 0이면 Ready(0), 아니면 self.remaining.set(remaining - 1); cx.waker().wake_by_ref(); Poll::Pending.", "1) new: Self { remaining: Cell::new(start), _pin: PhantomPinned } 2) poll: r=self.remaining.get(); r==0 ? Ready(0) : { set(r-1); wake_by_ref(); Pending }."]
+
+[after_solution]
+learned = "PhantomPinned로 !Unpin Future를 만들고, unsafe 없이 Cell을 통해 Pin된 상태를 갱신하는 방법과 Box::pin으로 고정하는 방법을 익혔다."
+why = "Pin<&mut PinnedCountdown>은 Deref로 &PinnedCountdown을 제공하므로 Cell::get/set을 호출할 수 있다. PhantomPinned 때문에 컴파일러는 이 타입이 Unpin이 아니라고 판단해 Pin 뒤로 이동하는 코드를 막는다. Box::pin은 힙에 값을 고정해 주소가 변하지 않게 한다."
+compiler = "PhantomPinned 필드가 없으면 PinnedCountdown은 자동으로 Unpin이 되어 Pin 계약이 사라진다. Cell<u32>는 !Sync이므로 이 Future는 단일 스레드 실행에 적합하다. Pin<&mut Self>에서 &mut Self를 얻으려 하면 T: Unpin이 아니므로 컴파일 오류가 난다."
+runtime = "Pin 자체는 런타임 기능이 아니라 컴파일 타임 계약이다. 실제 실행에서는 executor가 Future를 Box::pin 등으로 고정한 뒤 poll한다. Pin된 주소가 유지되므로 self-referential 구조도 안전할 수 있다."
+mistakes = ["PhantomPinned를 빼서 !Unpin 성질을 잃는 경우", "Pin<&mut Self>를 억지로 &mut Self로 바꾸려 unsafe를 쓰는 경우", "Cell 대신 일반 u32 필드를 두고 self를 mut로 바꾸려다 컴파일 오류를 내는 경우"]
+real_world = "async fn이 반환하는 Future는 컴파일러가 만든 self-referential 상태 기계이므로 대부분 !Unpin이다. 그래서 tokio::spawn은 내부적으로 Future를 Pin<Box<...>>하거나 태스크에 고정한다. async 블록을 Box::pin하는 패턴도 이 때문에 등장한다."
+
+[[docs]]
+title = "std::future::Future"
+url = "https://doc.rust-lang.org/std/future/trait.Future.html"
+
+[[docs]]
+title = "std::task::Poll"
+url = "https://doc.rust-lang.org/std/task/enum.Poll.html"
+
+[[docs]]
+title = "std::task::Context"
+url = "https://doc.rust-lang.org/std/task/struct.Context.html"
+
+[[docs]]
+title = "std::task::Waker"
+url = "https://doc.rust-lang.org/std/task/struct.Waker.html"
+
+[[docs]]
+title = "std::task::Wake"
+url = "https://doc.rust-lang.org/std/task/trait.Wake.html"
+
+[[docs]]
+title = "std::pin::Pin"
+url = "https://doc.rust-lang.org/std/pin/struct.Pin.html"
+
+[[docs]]
+title = "Asynchronous Programming in Rust - Executors and Wakers"
+url = "https://rust-lang.github.io/async-book/02_execution/02_future.html"

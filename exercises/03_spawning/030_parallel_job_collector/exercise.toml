@@ -1,0 +1,41 @@
+id = "030"
+slug = "parallel_job_collector"
+title = "병렬 작업 수집기 구현"
+chapter = "03"
+chapter_title = "Spawning"
+chapter_dir = "03_spawning"
+difficulty = "Intermediate"
+kind = "Mini Project"
+time_minutes = 12
+objective = "Job 목록을 JoinSet으로 병렬 실행하고, 결과를 id 순서로 정렬해 결정적으로 반환한다."
+theory = "실무에서는 태스크 완료 순서가 입력 순서와 다를 수 있다. 이 문제는 Job { id, delay_ms, value }를 병렬로 실행해 (id, value*2) 결과를 모으고, id 순서로 정렬해 반환한다. 또한 전체 경과 가상 시간이 가장 긴 delay가 되도록 모든 Job을 동시에 시작해야 한다."
+apis = ["tokio::task::JoinSet", "Vec::sort_by_key", "tokio::time::sleep", "tokio::time::Instant"]
+requirements = ["각 Job마다 delay_ms만큼 sleep한 뒤 (id, value*2)를 반환하는 태스크를 JoinSet에 spawn하시오.", "모든 결과를 수집해 id 오름차순으로 정렬하시오.", "정렬된 결과와 경과 가상 시간(ms)을 반환하시오.", "jobs가 비면 (vec![], 0)을 반환하시오."]
+constraints = ["함수 시그니처와 Job 구조체를 변경하지 마시오."]
+manual_review = ["모든 Job을 먼저 JoinSet에 넣고 나중에 결과를 수집하는지 확인한다."]
+tests = ["sorts_results_by_id", "elapsed_is_longest_delay", "handles_empty_and_single_jobs"]
+hints = ["모든 Job을 JoinSet에 넣어 두면 delay가 긴 작업이 끝날 때까지 짧은 작업들은 먼저 완료된다. 완료 순서는 id 순서와 다를 수 있다.", "for job in jobs { set.spawn(async move { sleep(...).await; (job.id, job.value * 2) }); }로 모두 넣은 뒤 while let Some(...) = set.join_next().await로 모으고 sort_by_key(|(id, _)| *id)로 정렬한다.", "1) start 기록 2) JoinSet 생성, 모든 job spawn 3) join_next 루프로 results 수집 4) id로 정렬 5) (results, elapsed) 반환."]
+
+[after_solution]
+learned = "병렬 작업 수집기에서 완료 순서와 무관하게 결정적인 결과를 만들려면 id 같은 키로 정렬해야 하며, 모든 작업을 먼저 spawn해야 지연이 겹친다는 것을 익혔다."
+why = "세 Job은 각자 30/10/20ms 타이머를 동시에 시작한다. 완료 순서는 id 2, 3, 1이지만 sort_by_key가 id 순서로 되돌린다. 전체 시간은 가장 긴 30ms다."
+compiler = "Job은 Send + 'static이므로 async move 블록으로 이동할 수 있다. JoinSet의 결과 타입은 (u32, u64)로 추론된다."
+runtime = "JoinSet은 완료된 태스크를 큐에 보관하고 join_next가 이를 꺼낸다. 태스크 완료 순서는 스케줄링에 따라 달라질 수 있으므로 정렬이 결정성을 보장한다."
+mistakes = ["spawn 직후 join_next를 호출해 병렬성이 사라지는 경우", "정렬을 빠뜨려 테스트가 완료 순서에 의존하게 되는 경우", "JoinSet을 drop해 남은 태스크가 abort되는 것을 모르는 경우"]
+real_world = "여러 거래소에서 시세를 병렬로 조회해 거래소 id 순으로 정렬하거나, 여러 리스크 검사를 병렬로 돌린 뒤 결과를 고정 순서로 집계할 때 쓰는 패턴이다."
+
+[[docs]]
+title = "tokio::spawn"
+url = "https://docs.rs/tokio/latest/tokio/task/fn.spawn.html"
+
+[[docs]]
+title = "tokio::task::JoinHandle"
+url = "https://docs.rs/tokio/latest/tokio/task/struct.JoinHandle.html"
+
+[[docs]]
+title = "tokio::task::JoinSet"
+url = "https://docs.rs/tokio/latest/tokio/task/struct.JoinSet.html"
+
+[[docs]]
+title = "Tokio Tutorial - Spawning"
+url = "https://tokio.rs/tokio/tutorial/spawning"

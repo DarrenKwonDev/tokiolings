@@ -1,0 +1,41 @@
+id = "098"
+slug = "order_management_task"
+title = "Order Management Task"
+chapter = "13"
+chapter_title = "Capstone Project"
+chapter_dir = "13_capstone_project"
+difficulty = "Advanced"
+kind = "Mini Project"
+time_minutes = 15
+objective = "주문 명령 채널을 소유한 OMS 태스크가 신규 주문을 검증하고, OpenOrders/Cancel 명령을 처리하며 ExecutionReport를 발행한다."
+theory = "OMS(Order Management System)는 주문의 수명주기를 관리하는 상태 소유 태스크다. New(Order)를 받으면 가격 > 0, 수량 > 0, id 중복 없음 세 가지를 검증한다. 실패하면 Rejected { order_id, reason }을 발행하고, 성공하면 open 주문 맵에 저장하고 Accepted를 발행한다. Cancel은 해당 id가 열려 있으면 제거하고 reply로 true를 보낸 뒤 Cancelled 보고를 발행한다. 없는 id면 false만 reply하고 아무 보고도 내지 않는다. OpenOrders는 현재 열린 주문을 id 오름차순 Vec으로 reply한다. reports Sender가 닫히면 에러를 반환하고, commands Sender가 모두 drop되면 Ok(())로 종료한다."
+apis = ["mpsc::Receiver<OrderCommand>", "mpsc::Sender<ExecutionReport>", "oneshot::Sender", "BTreeMap", "enum command dispatch"]
+requirements = ["New(Order): price <= 0이면 Rejected(reason=\"invalid price\"), qty == 0이면 Rejected(reason=\"invalid qty\"), 이미 열린 id이면 Rejected(reason=\"duplicate id\")를 보내시오.", "유효한 New는 open 맵에 저장하고 Accepted { order_id }를 보내시오.", "Cancel { id, reply }: open에 있으면 제거하고 reply.send(true), Cancelled { order_id }를 보내시오. 없으면 reply.send(false)만 하시오.", "OpenOrders { reply }: open 주문을 id 오름차순 Vec으로 reply.send 하시오.", "commands가 닫히면 Ok(())를 반환하시오. reports 전송 실패는 Err로 반환하시오."]
+constraints = ["함수 시그니처와 공개 타입을 변경하지 마시오.", "open 주문은 BTreeMap으로 id 순서를 유지하시오."]
+manual_review = []
+tests = ["valid_orders_and_open_orders", "rejects_invalid_and_duplicate_orders", "cancels_existing_and_missing_orders"]
+hints = ["open 주문은 BTreeMap<u64, Order>로 두면 OpenOrders에서 values()가 id 오름차순이 된다. New는 가격/수량/중복을 순서대로 검사한다.", "New 처리: rejection reason을 Option<&str>로 정한 뒤 Some이면 Rejected 보고 후 continue, None이면 open.insert 후 Accepted. Cancel은 open.remove(&id).is_some()을 reply로 보내고 true일 때만 Cancelled를 보낸다.", "1) open = BTreeMap::new() 2) while let Some(cmd) = commands.recv().await 3) New: price<=0→invalid price / qty==0→invalid qty / contains_key→duplicate id / else insert+Accepted 4) Cancel: remove→reply→if removed Cancelled 5) OpenOrders: values cloned reply 6) 루프 종료 시 Ok(())."]
+
+[after_solution]
+learned = "OMS 태스크가 명령 채널을 소유하고 주문 검증·상태 저장·보고 발행을 한 곳에서 순차 처리하면, 공유 상태 없이도 주문 수명주기를 일관되게 관리할 수 있다는 것을 익혔다."
+why = "모든 명령이 하나의 mpsc Receiver로 들어오므로 New와 Cancel이 경쟁하지 않는다. BTreeMap은 id 순서를 유지하므로 OpenOrders 응답이 결정적이다. reports Sender를 통해 Accepted/Rejected/Cancelled가 명령 처리 순서대로 발행되고, commands가 닫히면 루프가 끝나 Ok(())가 된다."
+compiler = "OrderCommand는 oneshot::Sender를 포함하므로 Send이며 mpsc로 보낼 수 있다. emit 헬퍼가 reports.send 오류를 String으로 변환해 ?로 전파한다."
+runtime = "명령이 없으면 commands.recv().await에서 Pending으로 기다린다. 보고 채널이 가득 차면 reports.send().await가 backpressure를 걸어 소비자를 기다린다."
+mistakes = ["가격/수량 검증을 빠뜨려 잘못된 주문을 Accepted하는 경우", "중복 id를 검사하지 않아 기존 주문을 덮어쓰는 경우", "Cancel이 실패한 경우에도 Cancelled 보고를 내는 경우", "OpenOrders 응답 순서를 정렬하지 않아 호출자가 순서에 의존하게 되는 경우"]
+real_world = "실제 OMS는 여기에 주문 상태 전이(New→Ack→PartiallyFilled→Filled/Cancelled/Rejected), 리스크 한도 검사, 거래소 어댑터 연동이 추가된다. 하지만 그 중심에는 이 문제의 '단일 소유 태스크 + 명령/보고 채널' 구조가 그대로 있다."
+
+[[docs]]
+title = "Tokio Tutorial - Channels"
+url = "https://tokio.rs/tokio/tutorial/channels"
+
+[[docs]]
+title = "Tokio Tutorial - Graceful Shutdown"
+url = "https://tokio.rs/tokio/tutorial/graceful-shutdown"
+
+[[docs]]
+title = "tokio::sync::broadcast"
+url = "https://docs.rs/tokio/latest/tokio/sync/broadcast/index.html"
+
+[[docs]]
+title = "tokio::sync::mpsc"
+url = "https://docs.rs/tokio/latest/tokio/sync/mpsc/index.html"

@@ -1,0 +1,41 @@
+id = "065"
+slug = "watch"
+title = "watch"
+chapter = "08"
+chapter_title = "Message Passing"
+chapter_dir = "08_message_passing"
+difficulty = "Intermediate"
+kind = "Implementation"
+time_minutes = 8
+objective = "watch 채널로 마지막 값 하나만 유지하고, 구독자들이 Sender가 닫힌 뒤 최신 값을 읽게 한다."
+theory = "watch::channel(initial)은 마지막 값 하나만 보관한다. Sender::send(value)는 그 값을 교체하고 구독자에게 변경 알림을 보낸다. 구독자는 changed().await로 변경을 기다리고 borrow()로 최신 값을 읽는다. 중간 값을 모두 전달하는 broadcast와 달리, 구독자가 느리면 중간 값은 건너뛰고 항상 최신 값만 본다. Sender가 drop되면 changed()는 Err를 반환하지만 마지막 값은 borrow()로 읽을 수 있다."
+apis = ["tokio::sync::watch", "Sender::subscribe", "Receiver::changed", "Receiver::borrow"]
+requirements = ["initial 값으로 watch 채널을 만드시오.", "readers명의 구독자 태스크를 spawn해 changed()가 Err를 반환할 때까지 기다리게 하시오.", "updates를 순서대로 send하고 Sender를 drop하시오.", "각 구독자가 종료 시점에 본 최신 값을 readers개 담은 Vec<i32>로 반환하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오."]
+manual_review = ["watch 채널을 사용해 각 구독자가 changed 루프 뒤 borrow한 최신 값을 반환하는지 확인한다."]
+tests = ["readers_observe_latest_value", "no_updates_keep_initial", "zero_readers_and_single_update"]
+hints = ["watch::channel(initial)을 만들고 tx.subscribe()로 구독자 Receiver를 얻는다. 각 구독자는 while rx.changed().await.is_ok() {}로 Sender가 닫힐 때까지 기다린 뒤 *rx.borrow()를 반환한다.", "구독자 태스크를 모두 만든 뒤 updates를 tx.send로 보내고 drop(tx)한다. 그러면 changed()가 Err를 반환하며 각 태스크가 최신 값을 읽어 종료한다. handles를 await해 결과를 모은다.", "1) (tx, _) = watch::channel(initial) 2) readers번 subscribe 후 spawn: changed().await가 Err일 때까지 대기, *borrow() 반환 3) updates send 4) drop(tx) 5) handles await해 Vec 반환."]
+
+[after_solution]
+learned = "watch가 중간 값을 버리고 최신 값만 유지하며, changed()의 Err(채널 종료) 이후에도 borrow()로 마지막 값을 읽을 수 있다는 것을 익혔다."
+why = "watch Sender는 최신 값 하나만 보관한다. send가 여러 번 호출되어도 구독자는 깨어날 때 최신 값만 본다. tx가 drop되면 changed()가 Err를 반환해 루프가 끝나고, 그 시점의 borrow()가 마지막으로 보낸 값을 반환한다."
+compiler = "watch::Receiver::borrow는 Ref<'_, T>를 반환하므로 *rx.borrow()로 값을 복사한다. T가 Copy이면 간단히 복사할 수 있다. 여러 구독자가 각자 Receiver를 소유한다."
+runtime = "watch는 구독자에게 '값이 바뀌었다'는 알림만 보내고 값 자체는 공유 상태에서 읽는다. 느린 구독자는 중간 값을 자연스럽게 건너뛴다."
+mistakes = ["모든 중간 값이 전달된다고 기대하는 경우(broadcast와 혼동)", "changed()의 Err를 panic으로 처리해 Sender drop 시 실패하는 경우", "borrow()로 얻은 Ref를 오래 들고 있어 Sender의 send를 막는 경우"]
+real_world = "최신 설정/리스크 한도/연결 상태/마지막 체결가처럼 '가장 최근 값'만 중요하고 모든 이력은 필요 없는 상태 공유에 watch가 적합하다."
+
+[[docs]]
+title = "tokio::sync::oneshot"
+url = "https://docs.rs/tokio/latest/tokio/sync/oneshot/index.html"
+
+[[docs]]
+title = "tokio::sync::broadcast"
+url = "https://docs.rs/tokio/latest/tokio/sync/broadcast/index.html"
+
+[[docs]]
+title = "tokio::sync::watch"
+url = "https://docs.rs/tokio/latest/tokio/sync/watch/index.html"
+
+[[docs]]
+title = "Tokio Tutorial - Channels"
+url = "https://tokio.rs/tokio/tutorial/channels"

@@ -1,0 +1,41 @@
+id = "044"
+slug = "arc_mutex"
+title = "Arc<Mutex<T>>"
+chapter = "06"
+chapter_title = "Shared State"
+chapter_dir = "06_shared_state"
+difficulty = "Intermediate"
+kind = "Implementation"
+time_minutes = 7
+objective = "여러 Tokio 태스크가 Arc<Mutex<Vec<usize>>>를 공유해 각자 자신의 worker 번호를 기록하게 한다."
+theory = "Tokio 태스크 사이에 가변 상태를 공유하려면 Arc<Mutex<T>>가 기본형이다. Arc는 소유권을 공유하고 Mutex는 한 번에 하나의 접근만 허용한다. 각 태스크가 lock을 잡고 push한 뒤 guard를 drop하므로 await(여기서는 yield_now)를 guard 없이 수행한다."
+apis = ["Arc<Mutex<Vec<usize>>>", "Mutex::lock", "tokio::spawn", "tokio::task::yield_now"]
+requirements = ["workers개의 태스크를 spawn하시오.", "worker 번호 w인 태스크는 per_worker번 자기 번호 w를 공유 Vec에 push하시오.", "모든 태스크가 끝난 뒤 Vec을 반환하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오.", "공유 Vec을 태스크마다 복제하지 마시오."]
+manual_review = ["tokio::spawn으로 workers개 태스크를 만들고 Arc<Mutex<Vec<usize>>>를 공유했는지 확인한다."]
+tests = ["appends_every_worker", "handles_zero_dimensions", "larger_run_counts_each_worker"]
+hints = ["공유 Vec을 Arc<Mutex<Vec<usize>>>로 감싸고 각 태스크에 Arc::clone을 넘긴다. lock은 push하는 동안만 잡고 await 전에 해제한다.", "for worker in 0..workers { let log = Arc::clone(&shared); handles.push(tokio::spawn(async move { for _ in 0..per_worker { yield_now().await; log.lock().unwrap().push(worker); } })); } 이후 모든 handle을 await하고 마지막에 shared의 Vec을 clone해 반환한다.", "1) shared = Arc::new(Mutex::new(Vec::new())) 2) worker마다 spawn 3) 각 반복에서 yield 후 lock.push(worker) 4) handle join 5) shared lock 결과 clone 반환."]
+
+[after_solution]
+learned = "Arc<Mutex<T>>가 여러 Tokio 태스크 사이에서 가변 상태를 안전하게 공유하는 기본 패턴이며, lock은 짧게 유지해야 한다는 것을 익혔다."
+why = "모든 태스크가 같은 Mutex를 통해 Vec에 접근하므로 push가 직렬화되어 데이터 레이스가 없다. yield_now가 lock 바깥에 있어 태스크들이 번갈아 실행되며, 총 workers*per_worker개의 원소가 남는다."
+compiler = "Arc<Mutex<Vec<usize>>>는 Send+Sync이므로 tokio::spawn의 Future가 캡처할 수 있다. MutexGuard는 lock 문장이 끝나면서 drop되어 await 지점에서 Future가 guard를 들고 있지 않는다."
+runtime = "경합이 생기면 lock을 기다리는 태스크는 워커를 막지 않고 Pending이 된다. guard가 drop되면 대기 중인 태스크가 깨어난다."
+mistakes = ["lock guard를 await 너머로 들고 가 std::sync::Mutex에서는 컴파일 오류를 내는 경우", "lock을 잡은 채 많은 작업을 해 경합을 키우는 경우", "마지막에 lock을 풀지 않고 결과를 clone하지 않아 deadlock/compile 문제를 만드는 경우"]
+real_world = "여러 연결 태스크가 공유하는 접속 로그, 통계, 작은 인메모리 캐시에 적합하다. 작업량이 많아지면 lock 범위를 줄이거나 샤딩/액터 패턴으로 옮긴다."
+
+[[docs]]
+title = "Tokio Tutorial - Shared State"
+url = "https://tokio.rs/tokio/tutorial/shared-state"
+
+[[docs]]
+title = "tokio::sync::Mutex"
+url = "https://docs.rs/tokio/latest/tokio/sync/struct.Mutex.html"
+
+[[docs]]
+title = "tokio::sync::RwLock"
+url = "https://docs.rs/tokio/latest/tokio/sync/struct.RwLock.html"
+
+[[docs]]
+title = "std::sync::Mutex"
+url = "https://doc.rust-lang.org/std/sync/struct.Mutex.html"

@@ -1,0 +1,45 @@
+id = "105"
+slug = "websocket_ticker_feed"
+title = "실시간 시세 WebSocket 구독"
+chapter = "14"
+chapter_title = "Streams, WebSocket & Async Testing"
+chapter_dir = "14_streams_websocket_testing"
+difficulty = "Advanced"
+kind = "Implementation"
+time_minutes = 15
+objective = "로컬 mock 거래소 WebSocket에 접속해 JSON tick을 실시간으로 받아 요청한 symbol의 tick만 count개 모아 반환한다."
+theory = "실제 거래소 시세 피드는 '\"symbol\":\"BTCUSDT\",\"price\":...,\"qty\":...' 형태의 JSON 메시지가 끊임없이 흐른다. 클라이언트는 관심 심볼만 골라 내부 채널/스트림으로 전달한다. serde_json::from_str으로 Text 프레임을 Tick 구조체로 역직렬화하고, symbol이 일치할 때만 결과 Vec에 push한다. count개를 채우면 연결을 닫는다. 연결이 count보다 먼저 끊기면 오류다. count == 0은 연결조차 하지 않고 빈 Vec을 반환하는 게 안전하다."
+apis = ["tokio_tungstenite::connect_async", "serde::Deserialize", "serde_json::from_str", "Message::Text", "StreamExt::next"]
+requirements = ["count == 0이면 연결하지 않고 Ok(Vec::new())를 반환하시오.", "ws://{addr}에 접속해 Text 프레임을 Tick { symbol, price, qty }로 역직렬화하시오.", "tick.symbol == symbol인 tick만 순서대로 모으시오.", "count개를 모으면 반환하고, 연결이 먼저 닫히면 Err를 반환하시오."]
+constraints = ["함수 시그니처와 Tick 필드를 변경하지 마시오.", "JSON 파싱 실패나 WebSocket 오류는 Err(String)으로 반환하시오."]
+manual_review = []
+tests = ["collects_only_requested_symbol", "errors_when_feed_closes_early", "zero_count_returns_empty_without_connecting"]
+hints = ["count == 0을 먼저 처리한 뒤 connect_async(format!(\"ws://{addr}\"))로 연결한다.", "Message::Text(text)를 serde_json::from_str::<Tick>(text.as_str())로 파싱하고 symbol이 같을 때만 push한다.", "while ticks.len() < count로 반복하고, None 또는 Close를 만나면 Err를 반환한다."]
+
+[after_solution]
+learned = "WebSocket JSON 피드에서 심볼을 필터링해 원하는 개수만 수집하고 조기 종료를 오류로 구분하는 법을 익혔다."
+why = "시세 피드에는 여러 심볼이 섞여 오므로 클라이언트가 관심 심볼만 골라야 한다. count개를 채우기 전에 연결이 닫히는 것은 정상 종료가 아니라 오류이므로 호출자가 재연결 여부를 판단할 수 있어야 한다."
+compiler = "serde::Deserialize derive가 Tick을 JSON에서 역직렬화한다. Tick의 f64 필드는 정수 JSON도 받아들인다. text.as_str()는 tungstenite 0.30의 Utf8Bytes를 &str로 빌려온다."
+runtime = "connect_async와 ws.next().await는 모두 비동기이며, 서버가 보낸 메시지를 순서대로 읽는다. 서버가 Close 프레임을 보내면 next()는 Close를 반환하고 그 다음에 None이 온다."
+mistakes = ["심볼 필터를 잊으면 다른 심볼의 가격이 전략으로 섞여 들어간다.", "count개를 채웠는데도 계속 읽어 무한 피드에서 종료하지 못한다.", "deserialize 오류를 무시하고 다음 메시지로 넘어가면 잘못된 피드를 감지하지 못한다."]
+real_world = "거래소 WebSocket 시세 구독 클라이언트는 보통 구독 메시지를 보낸 뒤 text 프레임을 JSON으로 파싱해 symbol별로 fan-out한다. 그 뒤 broadcast 채널로 전략/기록 태스크에 분배하는 구조(Chapter 13)로 연결된다."
+
+[[docs]]
+title = "futures_util::StreamExt"
+url = "https://docs.rs/futures/latest/futures/stream/trait.StreamExt.html"
+
+[[docs]]
+title = "tokio-stream"
+url = "https://docs.rs/tokio-stream/latest/tokio_stream/"
+
+[[docs]]
+title = "tokio-tungstenite"
+url = "https://docs.rs/tokio-tungstenite/latest/tokio_tungstenite/"
+
+[[docs]]
+title = "tokio::test macro"
+url = "https://docs.rs/tokio/latest/tokio/attr.test.html"
+
+[[docs]]
+title = "tokio::time::pause / advance"
+url = "https://docs.rs/tokio/latest/tokio/time/fn.pause.html"

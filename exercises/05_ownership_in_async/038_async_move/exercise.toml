@@ -1,0 +1,41 @@
+id = "038"
+slug = "async_move"
+title = "async move"
+chapter = "05"
+chapter_title = "Ownership in Async Rust"
+chapter_dir = "05_ownership_in_async"
+difficulty = "Intermediate"
+kind = "Implementation"
+time_minutes = 6
+objective = "async move로 캡처한 String의 소유권을 Future에 넘겨 'static Future를 만들고 tokio::spawn할 수 있게 한다."
+theory = "`async move { ... }`는 캡처한 변수의 소유권을 Future 안으로 이동시킨다. 반환된 Future는 주변 스택에 묶이지 않으므로 'static이 되고 tokio::spawn에 넘길 수 있다. 반대로 기본 async 블록은 text를 빌리므로 함수가 끝나면 Future가 참조할 대상이 사라져 반환할 수 없다."
+apis = ["async move", "impl Future<Output = String>", "tokio::spawn"]
+requirements = ["text의 소유권을 가져가 대문자로 변환하는 Future를 반환하시오.", "반환된 Future는 tokio::spawn에 넘길 수 있을 만큼 독립적('static)이어야 하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오."]
+manual_review = ["async move 블록으로 text의 소유권을 Future 안으로 옮겼는지 확인한다. std::future::ready 같은 다른 방법으로 소유권만 확보해도 동작 테스트는 통과할 수 있다."]
+tests = ["produces_uppercase", "owns_captured_text_after_spawn", "independent_futures"]
+hints = ["반환할 Future가 text를 빌리면 함수가 끝나는 순간 참조 대상이 사라진다. Future가 text를 소유하게 만들어야 한다.", "async 블록 앞에 move를 붙이면 text의 소유권이 Future로 이동한다. 반환 타입은 impl Future<Output = String>이다.", "1) async move { text.to_uppercase() }를 그대로 반환한다."]
+
+[after_solution]
+learned = "async move가 캡처 값의 소유권을 Future로 옮겨 'static Future를 만들고, tokio::spawn 같은 곳에 넘길 수 있게 한다는 것을 익혔다."
+why = "async move 블록이 text: String을 소유한다. 따라서 Future는 함수의 스택 프레임과 무관하게 살아 있을 수 있고, spawn되어 다른 스레드에서 실행되어도 안전하다."
+compiler = "move가 없으면 반환된 Future가 지역 변수 text를 빌리므로 'cannot return value referencing function parameter' 오류가 난다. move가 있으면 Future: 'static + Send가 되어 spawn 테스트도 컴파일된다."
+runtime = "spawn된 Future는 워커 스레드에서 poll된다. String의 소유권이 Future에 있으므로 어느 스레드에서 실행되어도 안전하다."
+mistakes = ["move를 빼서 반환된 Future가 지역 변수를 빌리게 하는 경우", "text를 clone한 뒤 move해 불필요한 복사를 만드는 경우", "async move 블록 밖에서 text를 다시 사용하려 하는 경우"]
+real_world = "tokio::spawn(async move { ... })는 Tokio 코드에서 가장 흔한 관용구다. 요청 데이터를 태스크로 넘길 때 move가 없으면 컴파일이 안 되는 이유를 이 문제로 체득할 수 있다."
+
+[[docs]]
+title = "Tokio Tutorial - Spawning: 'static and Send"
+url = "https://tokio.rs/tokio/tutorial/spawning"
+
+[[docs]]
+title = "tokio::task::LocalSet"
+url = "https://docs.rs/tokio/latest/tokio/task/struct.LocalSet.html"
+
+[[docs]]
+title = "tokio::task::spawn_local"
+url = "https://docs.rs/tokio/latest/tokio/task/fn.spawn_local.html"
+
+[[docs]]
+title = "std::rc::Rc"
+url = "https://doc.rust-lang.org/std/rc/struct.Rc.html"

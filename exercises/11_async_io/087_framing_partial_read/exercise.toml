@@ -1,0 +1,45 @@
+id = "087"
+slug = "framing_partial_read"
+title = "Framing과 Partial Read"
+chapter = "11"
+chapter_title = "Async I/O"
+chapter_dir = "11_async_io"
+difficulty = "Advanced"
+kind = "Implementation"
+time_minutes = 12
+objective = "AsyncBufRead에서 newline-delimited 메시지를 읽어 partial read와 여러 줄이 섞인 청크를 정확히 처리한다."
+theory = "TCP는 바이트 스트림이므로 한 번의 read가 한 메시지와 일치하지 않는다. newline-delimited framing은 '\n'을 메시지 경계로 삼는다. AsyncBufReadExt::read_line은 버퍼에 데이터를 채워가며 '\n'이 나올 때까지 한 줄을 읽고, EOF에서는 마지막 개행 없는 줄도 반환한다. 반환된 줄 끝의 '\n'(및 '\r')을 제거해야 메시지 내용만 남는다. BufReader를 사용하면 내부 버퍼가 여러 read를 대신 처리해 준다."
+apis = ["tokio::io::AsyncBufRead", "tokio::io::AsyncBufReadExt::read_line", "tokio::io::BufReader", "tokio::io::duplex"]
+requirements = ["read_lines<R: AsyncBufRead + Unpin>(mut reader: R) -> io::Result<Vec<String>>를 구현하시오.", "EOF까지 read_line으로 한 줄씩 읽으시오.", "각 줄 끝의 개행 문자(LF)와 바로 앞의 캐리지 리턴(CR)을 제거하시오.", "빈 줄은 빈 문자열로 보존하고, EOF의 개행 없는 마지막 줄도 포함하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오."]
+manual_review = []
+tests = ["reads_lines_split_across_chunks", "handles_empty_and_blank_lines", "long_line_split_across_many_chunks"]
+hints = ["AsyncBufReadExt::read_line은 내부 버퍼에서 '\n'까지 한 줄을 읽어 String에 append한다. 반환값은 읽은 바이트 수이며 0이면 EOF다.", "loop { let mut line=String::new(); let n=reader.read_line(&mut line).await?; if n==0 { break; } line 끝의 '\\n'과 '\\r' 제거 후 lines.push(line); }", "1) lines Vec 2) loop에서 read_line 3) n==0이면 break 4) 끝 '\n' pop, 이어서 '\r' pop 5) push 6) Ok(lines)."]
+
+[after_solution]
+learned = "read_line과 BufReader가 partial read를 처리해 한 줄씩 메시지를 복원하며, 줄 끝 구분자를 제거하고 EOF 마지막 줄을 포함하는 규칙을 구현했다."
+why = "BufReader가 내부 버퍼로 조각난 청크를 모아 '\n'을 찾을 때까지 read_line을 완성한다. Input이 '\\n'으로 끝나면 read_line은 그 줄을 반환한 뒤 다음 호출에서 0을 반환하므로 빈 줄이 추가되지 않는다. 빈 줄 '\\n'은 bytes_read=1로 빈 문자열이 된다."
+compiler = "R: AsyncBufRead + Unpin이면 read_line을 호출할 수 있다. read_line은 &mut String에 데이터를 append하므로 매 줄 새 String을 만든다. 반환 타입은 io::Result<usize>다."
+runtime = "read_line은 내부 버퍼에 데이터가 없으면 Pending이 되고, 청크가 도착할 때마다 이어 붙인다. '\n'을 찾으면 그 지점까지 반환하고 나머지는 버퍼에 남겨 다음 호출에 사용한다."
+mistakes = ["read_to_string 후 split('\\n')을 사용해 마지막 개행 뒤 빈 문자열이 생기는 경우", "한 번의 read 결과를 한 줄로 가정하는 경우", "read_line이 반환한 줄에서 '\n'을 제거하지 않아 비교가 실패하는 경우", "CRLF의 '\r'을 제거하지 않는 경우"]
+real_world = "Redis RESP의 inline command, 간단한 로그/CSV 스트림, FIX가 아닌 newline 기반 텍스트 프로토콜에서 사용한다. 바이너리 프로토콜에는 length-prefix framing이 더 적합하다(Exercise 088)."
+
+[[docs]]
+title = "tokio::io - AsyncRead / AsyncWrite"
+url = "https://docs.rs/tokio/latest/tokio/io/index.html"
+
+[[docs]]
+title = "tokio::net::TcpListener"
+url = "https://docs.rs/tokio/latest/tokio/net/struct.TcpListener.html"
+
+[[docs]]
+title = "tokio::net::TcpStream"
+url = "https://docs.rs/tokio/latest/tokio/net/struct.TcpStream.html"
+
+[[docs]]
+title = "Tokio Tutorial - I/O"
+url = "https://tokio.rs/tokio/tutorial/io"
+
+[[docs]]
+title = "Tokio Tutorial - Framing"
+url = "https://tokio.rs/tokio/tutorial/framing"

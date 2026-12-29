@@ -1,0 +1,37 @@
+id = "009"
+slug = "async_fn_call"
+title = "async fn 호출과 반환값"
+chapter = "01"
+chapter_title = "Future Fundamentals"
+chapter_dir = "01_future_fundamentals"
+difficulty = "Beginner"
+kind = "Implementation"
+time_minutes = 3
+objective = "async fn을 작성하고 호출 결과가 Future라는 것을 확인한다."
+theory = "async fn add_async(a, b)은 호출하면 Future<Output = i32>를 반환한다. 본문의 계산은 그 Future를 await(또는 poll)할 때 수행된다. async fn 안에서 값을 반환하려면 일반 함수처럼 마지막 표현식을 쓰면 된다."
+apis = ["async fn", ".await", "Future::Output"]
+requirements = ["add_async(a, b)가 두 정수의 합을 반환하도록 구현하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오."]
+manual_review = []
+tests = ["adds_positive_numbers", "handles_negative_and_zero", "composes_inside_async_context"]
+hints = ["async fn도 반환값을 지정하는 방법은 일반 함수와 같다. 다만 호출 결과는 값이 아니라 Future다.", "함수 본문에서 마지막 표현식이 i32가 되면 된다. 테스트에서는 .await로 결과를 꺼낸다.", "1) a + b를 반환한다. 별도의 await는 필요 없다."]
+
+[after_solution]
+learned = "async fn을 호출하면 Future가 만들어지고, .await를 통해 Output을 얻는다는 기본 문법을 익혔다."
+why = "async fn은 호출 시 본문을 즉시 실행하지 않고 상태 기계를 담은 Future를 반환한다. 테스트의 .await가 그 Future를 완료시키고 i32 결과를 꺼낸다."
+compiler = "함수의 반환 타입은 i32로 선언되어 있지만 async fn의 실제 호출 결과 타입은 impl Future<Output = i32>다. .await가 Output 타입을 노출한다."
+runtime = "#[tokio::test]가 만든 런타임이 Future를 poll한다. 이 Future는 한 번 poll하면 바로 Ready(a + b)를 반환한다."
+mistakes = ["async fn을 호출하고 .await 없이 i32처럼 사용하려는 경우", "async fn 안에서 명시적인 return 없이 세미콜론을 붙여 ()를 반환하는 경우"]
+real_world = "거의 모든 Tokio API가 async fn이다. 클라이언트 요청, 파일 읽기, 채널 송신 모두 호출만으로는 실행되지 않고 await해야 진행된다는 감각이 중요하다."
+
+[[docs]]
+title = "std::future::Future"
+url = "https://doc.rust-lang.org/std/future/trait.Future.html"
+
+[[docs]]
+title = "Asynchronous Programming in Rust"
+url = "https://rust-lang.github.io/async-book/01_getting_started/04_async_await_primer.html"
+
+[[docs]]
+title = "Tokio Tutorial - Hello Tokio"
+url = "https://tokio.rs/tokio/tutorial/hello-tokio"

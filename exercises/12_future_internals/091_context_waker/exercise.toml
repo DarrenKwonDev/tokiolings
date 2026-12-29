@@ -1,0 +1,53 @@
+id = "091"
+slug = "context_waker"
+title = "Context와 Waker"
+chapter = "12"
+chapter_title = "Future Internals"
+chapter_dir = "12_future_internals"
+difficulty = "Advanced"
+kind = "Implementation"
+time_minutes = 15
+objective = "Waker를 저장하고 fire() 시 저장된 Waker를 깨우는 Signal/SignalFuture를 safe Rust로 구현한다."
+theory = "Context는 현재 poll을 수행하는 executor의 Waker를 담고 있다. Future가 Pending을 반환할 때 나중에 다시 poll받으려면 cx.waker().clone()을 저장해 두고, 외부 이벤트가 발생했을 때 그 Waker의 wake()를 호출해야 한다. Signal은 Arc<Mutex<State>>를 공유해 fire()가 fired 횟수를 증가시키고 저장된 Waker를 꺼내 wake()한다. SignalFuture의 poll은 fired > 0이면 Poll::Ready(fired)를, 아니면 Waker를 저장하고 Pending을 반환한다. fire()는 lock을 놓은 뒤 wake()를 호출해 lock 중 재진입을 피한다."
+apis = ["Context::waker", "Waker::clone", "Waker::wake", "std::sync::Mutex", "std::task::Wake"]
+requirements = ["Signal::new는 fired=0, waker=None인 상태를 만드시오.", "future()는 같은 상태를 공유하는 SignalFuture를 반환하시오.", "fire()는 fired를 1 증가시키고 저장된 Waker가 있으면 꺼내 wake()를 호출하시오.", "SignalFuture::poll은 fired > 0이면 Poll::Ready(fired), 아니면 cx.waker().clone()을 저장하고 Poll::Pending을 반환하시오."]
+constraints = ["공개 타입/메서드 시그니처를 변경하지 마시오.", "unsafe를 사용하지 마시오."]
+manual_review = []
+tests = ["fires_before_poll_is_ready", "storing_waker_does_not_wake_early", "fire_wakes_and_resolves"]
+hints = ["Signal과 SignalFuture가 같은 Arc<Mutex<SignalState>>를 공유해야 한다. future()는 Arc::clone한 state로 SignalFuture를 만든다.", "fire()에서는 lock 안에서 state.fired += 1; state.waker.take()를 하고 lock을 놓은 뒤 waker.wake()를 호출한다. poll에서는 state.fired > 0이면 Ready(fired), 아니면 state.waker = Some(cx.waker().clone()) 후 Pending.", "1) future: SignalFuture { state: Arc::clone(&self.state) } 2) fire: lock → fired+1 → take waker → unlock → wake 3) poll: lock → fired>0 ? Ready : store waker + Pending."]
+
+[after_solution]
+learned = "Future가 Pending을 반환할 때 Context의 Waker를 저장하고, 외부 이벤트가 발생하면 그 Waker를 wake해 다시 poll되게 하는 것이 비동기 알림의 기본 메커니즘이다."
+why = "첫 poll에서 fired=0이므로 Waker를 저장하고 Pending을 반환한다. fire()가 fired를 1로 만들고 저장된 Waker를 꺼내 wake()를 호출하면 executor가 이 Future를 다시 poll한다. 두 번째 poll에서는 fired=1이라 Ready(1)을 반환한다. fire가 먼저 호출되면 첫 poll부터 Ready(2)다."
+compiler = "SignalState는 Mutex로 보호되어 Arc 공유가 안전하다. Pin<&mut SignalFuture>에서 필드를 읽기만 하므로 Unpin이 자동 구현된다. Wake를 구현한 Arc<FlagWaker>가 Waker로 변환된다."
+runtime = "Waker::wake는 executor가 정의한 코드를 실행한다. 테스트에서는 AtomicBool을 세우고, Tokio에서는 태스크를 실행 큐에 다시 넣는다. wake는 어느 스레드에서 호출해도 된다."
+mistakes = ["Waker를 저장하지 않아 Pending 후 영원히 다시 poll되지 않는 경우", "lock을 잡은 채 waker.wake()를 호출해 waker 구현이 같은 lock을 잡으면 deadlock이 나는 경우", "fire에서 Waker를 take하지 않아 같은 Waker를 중복 wake하는 경우", "fired 횟수를 무시하고 bool만 두어 여러 번의 fire를 잃는 경우"]
+real_world = "oneshot, Notify, mpsc, Mutex, 타이머 등 거의 모든 비동기 primitive 내부에 이와 같은 '상태 + 저장된 Waker' 패턴이 있다. tokio_util::sync::CancellationToken도 내부적으로 유사한 알림 구조를 사용한다."
+
+[[docs]]
+title = "std::future::Future"
+url = "https://doc.rust-lang.org/std/future/trait.Future.html"
+
+[[docs]]
+title = "std::task::Poll"
+url = "https://doc.rust-lang.org/std/task/enum.Poll.html"
+
+[[docs]]
+title = "std::task::Context"
+url = "https://doc.rust-lang.org/std/task/struct.Context.html"
+
+[[docs]]
+title = "std::task::Waker"
+url = "https://doc.rust-lang.org/std/task/struct.Waker.html"
+
+[[docs]]
+title = "std::task::Wake"
+url = "https://doc.rust-lang.org/std/task/trait.Wake.html"
+
+[[docs]]
+title = "std::pin::Pin"
+url = "https://doc.rust-lang.org/std/pin/struct.Pin.html"
+
+[[docs]]
+title = "Asynchronous Programming in Rust - Executors and Wakers"
+url = "https://rust-lang.github.io/async-book/02_execution/02_future.html"

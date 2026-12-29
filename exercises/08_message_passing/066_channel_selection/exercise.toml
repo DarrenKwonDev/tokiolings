@@ -1,0 +1,41 @@
+id = "066"
+slug = "channel_selection"
+title = "Channel Selection"
+chapter = "08"
+chapter_title = "Message Passing"
+chapter_dir = "08_message_passing"
+difficulty = "Intermediate"
+kind = "Implementation"
+time_minutes = 10
+objective = "tokio::select!로 두 mpsc Receiver를 동시에 기다리며 어느 쪽이 닫혀도 나머지를 끝까지 소비한다."
+theory = "tokio::select!는 여러 async 표현식 중 먼저 완료되는 하나를 기다린다. 각 branch에 if 조건을 붙여 비활성화할 수 있다. 두 채널을 하나의 루프에서 처리할 때는 각 채널이 닫혔다는 상태(open_a, open_b)를 따로 관리해야 한다. 한 채널이 닫혔다고 루프를 빠져나오면 다른 채널의 남은 메시지를 잃는다. 도착 순서는 스케줄링에 따라 달라질 수 있으므로 테스트는 정렬로 비교한다."
+apis = ["tokio::select!", "mpsc::Receiver::recv", "branch guard `if open`", "multi-channel merge"]
+requirements = ["capacity 4인 두 mpsc 채널 a, b를 만들고 각 입력 Vec을 보내는 생산자 태스크를 spawn하시오.", "select!로 두 Receiver를 모두 감시하되, A에서 받은 v는 v*10, B에서 받은 v는 v*100으로 변환해 결과 Vec에 넣으시오.", "한 채널이 None으로 닫혀도 다른 채널은 계속 소비하고, 둘 다 닫히면 종료하시오.", "생산자 태스크들을 await한 뒤 모은 결과를 반환하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오.", "결과 순서는 보장하지 않는다(테스트가 정렬)."]
+manual_review = ["select! branch guard로 닫힌 채널을 비활성화하고 두 채널이 모두 닫힐 때까지 루프를 유지하는지 확인한다."]
+tests = ["merges_both_channels", "handles_empty_channels", "keeps_channel_tags"]
+hints = ["select!의 각 branch에 `if open_a` 같은 guard를 붙여 닫힌 채널을 비활성화한다. 두 채널이 모두 닫혀야 루프를 빠져나온다.", "while open_a || open_b { tokio::select! { msg = rx_a.recv(), if open_a => match msg { Some(v) => out.push(v*10), None => open_a = false }, msg = rx_b.recv(), if open_b => ... } } 두 생산자를 spawn해 두고, 끝나면 await한다.", "1) 두 channel(4)와 producer 두 개 spawn 2) open_a=open_b=true 3) while open_a || open_b에서 select! 4) Some이면 변환해 push, None이면 해당 flag false 5) producer 둘 await 6) out 반환."]
+
+[after_solution]
+learned = "select!에서 여러 채널을 합칠 때는 채널별 종료 상태를 관리해야 하며, guard로 닫힌 branch를 비활성화해야 한다는 것을 익혔다."
+why = "두 Receiver 중 먼저 준비된 쪽이 선택되어 값을 push한다. A가 먼저 닫혀도 open_b가 true이므로 B branch가 계속 활성화되어 남은 값을 모두 받는다. 둘 다 false가 되면 루프가 끝난다. select!는 공정성을 위해 준비된 branch 중 무작위로 고르므로 결과 순서는 비결정적이다."
+compiler = "select! 매크로는 각 branch의 Future를 합성한다. guard `if open_a`는 컴파일 타임 조건이 아니라 매 poll마다 평가되는 런타임 조건이다."
+runtime = "select!는 매 반복에서 활성 branch들의 Future를 poll한다. 준비된 것이 없으면 모두 Pending이 되어 waker를 등록하고, 하나가 깨어나면 다시 poll한다. 한 branch가 완료되면 나머지 branch Future는 drop된다. recv()는 cancellation safe이므로 다음 반복에서 다시 호출해도 메시지를 잃지 않는다."
+mistakes = ["한 채널이 닫혔을 때 루프 전체를 종료해 다른 채널을 버리는 경우", "guard 없이 닫힌 Receiver를 계속 poll해 None으로 busy loop를 도는 경우", "select!의 도착 순서를 특정 순서로 가정하는 경우"]
+real_world = "여러 입력 소스(시세 피드, 주문 응답, 타이머, 종료 신호)를 하나의 이벤트 루프에서 처리하는 것이 서버/거래 시스템의 핵심 패턴이다. Chapter 09와 13에서 select!를 더 깊게 사용한다."
+
+[[docs]]
+title = "tokio::sync::oneshot"
+url = "https://docs.rs/tokio/latest/tokio/sync/oneshot/index.html"
+
+[[docs]]
+title = "tokio::sync::broadcast"
+url = "https://docs.rs/tokio/latest/tokio/sync/broadcast/index.html"
+
+[[docs]]
+title = "tokio::sync::watch"
+url = "https://docs.rs/tokio/latest/tokio/sync/watch/index.html"
+
+[[docs]]
+title = "Tokio Tutorial - Channels"
+url = "https://tokio.rs/tokio/tutorial/channels"

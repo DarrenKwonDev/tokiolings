@@ -1,0 +1,45 @@
+id = "071"
+slug = "future_cancellation"
+title = "Future Cancellation"
+chapter = "09"
+chapter_title = "Select and Cancellation"
+chapter_dir = "09_select_and_cancellation"
+difficulty = "Intermediate"
+kind = "Behavioral Experiment"
+time_minutes = 7
+objective = "Future를 await 중간에 drop하면 그 지점에서 취소되고 이후 코드가 실행되지 않는다는 것을 로그로 확인한다."
+theory = "async 블록은 상태 기계다. sleep().await에서 Pending이 된 상태에서 Future가 drop되면 그 이후의 코드(로그 push, 정리 등)는 실행되지 않는다. 이 문제에서는 timeout으로 10ms 만에 async 블록을 취소해 \"started\"만 기록되고 \"finished\"는 기록되지 않는 것을 확인한다."
+apis = ["Future drop", "tokio::time::timeout", "cancellation point", "Arc<Mutex<Vec<&'static str>>>"]
+requirements = ["log에 \"started\"를 push하고 100ms sleep한 뒤 \"finished\"를 push하는 async 블록을 만드시오.", "그 블록을 10ms timeout으로 감싸 취소하시오.", "취소 후 log의 스냅샷을 반환하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오.", "async 블록을 끝까지 await하지 마시오."]
+manual_review = ["timeout으로 Future를 취소한 뒤 log를 읽는지 확인한다. finished가 기록되면 취소가 일어나지 않은 것이다."]
+tests = ["cancels_at_await_point", "records_started_marker", "never_records_finished"]
+hints = ["timeout은 시간이 지나면 안쪽 Future를 drop한다. async 블록이 sleep().await에서 Pending인 동안 drop되면 그 뒤의 코드는 실행되지 않는다.", "log를 clone해 async move 블록으로 넘기고, 블록 안에서 push(\"started\") → sleep(100ms).await → push(\"finished\")를 한다. tokio::time::timeout(Duration::from_millis(10), work).await로 감싼다.", "1) task_log = Arc::clone(&log) 2) work = async move { push started; sleep(100ms).await; push finished; } 3) timeout(10ms, work).await 4) log 스냅샷 반환."]
+
+[after_solution]
+learned = "Future를 중간에 drop하면 await 지점에서 취소되어 이후 코드가 실행되지 않으며, 이것이 Tokio 취소의 기본 메커니즘이라는 것을 확인했다."
+why = "work Future는 첫 poll에서 \"started\"를 push하고 sleep에서 Pending이 된다. 가상 시간 10ms에 timeout이 먼저 완료되어 work를 drop한다. drop된 상태 기계는 다시 poll되지 않으므로 sleep 이후의 push(\"finished\")는 실행되지 않는다."
+compiler = "work Future는 task_log(Arc)를 소유하고 log는 main에 남아 있다. await가 취소되어도 소유권 규칙은 그대로 적용되어 log를 안전하게 읽을 수 있다."
+runtime = "취소는 별도의 스레드나 신호가 아니라 Future를 drop하는 것이다. sleep Future의 Drop 구현이 타이머 등록을 해제한다. Drop 구현이 없는 일반 async 블록은 남은 상태를 그냥 버린다."
+mistakes = ["취소 시 정리 코드가 자동 실행될 것이라 기대하는 경우(Rust에는 async Drop이 없다)", "중요한 정리 작업을 async 블록 뒤에 두고 취소되면 실행된다고 생각하는 경우", "Future를 drop하지 않고 계속 들고 있어 취소가 안 되는 경우"]
+real_world = "요청 타임아웃, 클라이언트 연결 끊김, select!의 패배한 branch에서 취소가 일어난다. 취소 시 부분 쓰기/부분 읽기를 어떻게 처리할지는 cancellation safety 문제로 이어진다(Exercise 073)."
+
+[[docs]]
+title = "tokio::select!"
+url = "https://docs.rs/tokio/latest/tokio/macro.select.html"
+
+[[docs]]
+title = "tokio::time::timeout"
+url = "https://docs.rs/tokio/latest/tokio/time/fn.timeout.html"
+
+[[docs]]
+title = "Tokio Tutorial - Select"
+url = "https://tokio.rs/tokio/tutorial/select"
+
+[[docs]]
+title = "Tokio Tutorial - Graceful Shutdown"
+url = "https://tokio.rs/tokio/tutorial/graceful-shutdown"
+
+[[docs]]
+title = "tokio_util::sync::CancellationToken"
+url = "https://docs.rs/tokio-util/latest/tokio_util/sync/struct.CancellationToken.html"

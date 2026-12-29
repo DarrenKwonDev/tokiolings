@@ -1,0 +1,41 @@
+id = "060"
+slug = "oneshot"
+title = "oneshot"
+chapter = "08"
+chapter_title = "Message Passing"
+chapter_dir = "08_message_passing"
+difficulty = "Beginner"
+kind = "Implementation"
+time_minutes = 5
+objective = "oneshot 채널로 한 번의 요청/응답을 주고받고, Sender가 drop된 경우를 Result로 처리한다."
+theory = "oneshot::channel()은 (Sender<T>, Receiver<T>)를 만든다. Sender::send(value)는 한 번만 성공하고, Receiver.await는 Result<T, RecvError>를 준다. Sender가 값을 보내지 않고 drop되면 RecvError가 발생한다. 요청을 보내고 응답을 한 번 받는 패턴에 적합하다."
+apis = ["tokio::sync::oneshot", "oneshot::channel", "Sender::send", "Receiver.await"]
+requirements = ["receive_once(rx)는 응답 값을 2배로 만들어 반환하고, Sender가 drop되었으면 Err(\"sender dropped\")를 반환하시오.", "round_trip(value)은 내부에서 oneshot을 만들고 비동기 태스크가 value + 1을 보내게 한 뒤 receive_once의 결과를 반환하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오."]
+manual_review = []
+tests = ["round_trip_values", "sender_dropped_is_error", "zero_and_negative"]
+hints = ["oneshot Receiver를 await하면 Result<T, RecvError>가 나온다. 값을 2배로 만들고 에러는 지정된 문자열로 바꾼다.", "receive_once: rx.await.map(|v| v * 2).map_err(|_| \"sender dropped\"). round_trip: oneshot::channel을 만들고 spawn한 태스크가 tx.send(value + 1)을 하게 한 뒤 receive_once(rx).await.", "1) receive_once: await → map(*2) → map_err 2) round_trip: (tx, rx) 생성 3) spawn(move || tx.send(value+1)) 4) receive_once(rx).await 반환."]
+
+[after_solution]
+learned = "oneshot이 한 번의 값 전달과 Sender drop에 의한 실패를 Result로 표현한다는 것을 익혔다."
+why = "Sender가 value+1을 보내면 Receiver.await가 Ok(value+1)를 받고, receive_once가 2배로 만들어 Ok를 반환한다. Sender가 값을 보내지 않고 drop되면 oneshot Receiver는 RecvError를 내고 map_err가 지정된 Err로 바꾼다."
+compiler = "oneshot::Sender<i32>는 보통 한 번만 소비되며 send(self, value)가 Sender를 소유한다. Receiver의 await 결과는 Result<i32, RecvError>다."
+runtime = "Receiver는 값이 아직 없으면 Pending이 되고, Sender::send가 값을 넣으며 waker를 깨운다. 한 번 값이 전달되면 채널은 끝난다."
+mistakes = ["Sender를 두 번 사용하려는 경우(oneshot은 한 번만 보낼 수 있음)", "Sender를 drop한 뒤 recv 에러를 무시하고 unwrap하는 경우", "broadcast나 watch가 필요한 곳에 oneshot을 쓰는 경우(다회 전달 불가)"]
+real_world = "mpsc로 요청을 보낼 때 응답을 돌려받을 oneshot을 함께 보내는 것이 액터 패턴의 표준이다. 이 챕터 뒤쪽의 actor KV store에서 이 조합을 사용한다."
+
+[[docs]]
+title = "tokio::sync::oneshot"
+url = "https://docs.rs/tokio/latest/tokio/sync/oneshot/index.html"
+
+[[docs]]
+title = "tokio::sync::broadcast"
+url = "https://docs.rs/tokio/latest/tokio/sync/broadcast/index.html"
+
+[[docs]]
+title = "tokio::sync::watch"
+url = "https://docs.rs/tokio/latest/tokio/sync/watch/index.html"
+
+[[docs]]
+title = "Tokio Tutorial - Channels"
+url = "https://tokio.rs/tokio/tutorial/channels"

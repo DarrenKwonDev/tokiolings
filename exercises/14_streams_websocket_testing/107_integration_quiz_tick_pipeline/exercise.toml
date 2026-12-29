@@ -1,0 +1,45 @@
+id = "107"
+slug = "integration_quiz_tick_pipeline"
+title = "Integration Quiz: 시세 수집 루프"
+chapter = "14"
+chapter_title = "Streams, WebSocket & Async Testing"
+chapter_dir = "14_streams_websocket_testing"
+difficulty = "Advanced"
+kind = "Integration Quiz"
+time_minutes = 12
+objective = "시세 채널에서 tick을 모으되 max_gap 동안 끊기면 stale, 채널이 닫히면 closed, max_ticks개를 채우면 full로 종료해 (수집한 tick, 종료 사유)를 반환한다."
+theory = "앞에서 배운 select!, sleep 취소, 채널 종료 구분, start_paused 가상 시간을 하나의 루프로 조합한다. 각 tick을 기다리는 매 반복에서 recv()와 sleep(max_gap)을 경쟁시키고, 결과에 따라 누적 Vec과 종료 사유를 돌려준다. max_ticks == 0은 기다리지 않고 즉시 full이다. 종료 사유는 'stale' | 'closed' | 'full' 중 하나다."
+apis = ["tokio::select!", "mpsc::Receiver::recv", "tokio::time::sleep", "#[tokio::test(start_paused = true)]"]
+requirements = ["max_ticks == 0이면 기다리지 않고 (Vec::new(), \"full\")을 반환하시오.", "tick을 받을 때마다 Vec에 순서대로 push하시오.", "max_ticks개를 모으면 즉시 (ticks, \"full\")을 반환하시오.", "max_ticks개를 모으기 전에 채널이 닫히면 (ticks, \"closed\"), max_gap 동안 tick이 없으면 (ticks, \"stale\")을 반환하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오.", "종료 사유 문자열은 정확히 \"full\", \"closed\", \"stale\" 중 하나여야 한다."]
+manual_review = []
+tests = ["collects_until_max_ticks", "stops_on_stale_after_partial_ticks", "reports_closed_channel", "zero_max_ticks_returns_full_immediately"]
+hints = ["103번의 select!(recv, sleep) 패턴을 while ticks.len() < max_ticks 루프 안에 넣는다.", "recv 결과가 Some이면 push, None이면 지금까지 모은 ticks와 \"closed\"를 반환한다. sleep이 먼저 완료되면 \"stale\"이다.", "max_ticks == 0이면 while 조건이 바로 거짓이므로 루프를 건너뛰고 (ticks, \"full\")이 반환된다."]
+
+[after_solution]
+learned = "select! 기반 수집 루프에서 정상 완료(full), 피드 단절(closed), 시세 정체(stale)를 구분하는 종합 패턴을 익혔다."
+why = "각 반복에서 recv와 sleep을 경쟁시키면 시세가 올 때마다 deadline이 새로 시작된다. 루프 종료 조건을 max_ticks와 두 종료 사유로 분리하면 상위 전략 태스크가 재구독 여부를 결정할 수 있다."
+compiler = "while 루프 안의 return이 함수 반환 타입 (Vec<i64>, &'static str)과 일치해야 한다. select! branch 결과를 match로 풀어 제어 흐름을 명확히 하면 타입 추론이 쉬워진다."
+runtime = "start_paused 런타임에서 대기 중인 타이머가 있으면 가상 시간이 자동 진행된다. tick이 즉시 도착한 경우 sleep은 poll되지 않았거나 패배 후 drop되어 시간이 흐르지 않는다."
+mistakes = ["stale과 closed를 같은 사유로 처리하면 재연결/구독 갱신 정책을 구분할 수 없다.", "max_ticks개를 채운 뒤에도 계속 recv를 기다려 루프를 빠져나오지 못한다.", "sleep Future를 루프 밖에서 한 번만 만들어 재사용하면 deadline이 tick마다 리셋되지 않는다."]
+real_world = "거래소 WebSocket 구독 태스크는 보통 'N개 수집 후 정상 종료', '연결 종료', 'heartbeat/stale 타임아웃'을 구분해 상위 supervisor에 보고하고 재연결 정책을 결정한다."
+
+[[docs]]
+title = "futures_util::StreamExt"
+url = "https://docs.rs/futures/latest/futures/stream/trait.StreamExt.html"
+
+[[docs]]
+title = "tokio-stream"
+url = "https://docs.rs/tokio-stream/latest/tokio_stream/"
+
+[[docs]]
+title = "tokio-tungstenite"
+url = "https://docs.rs/tokio-tungstenite/latest/tokio_tungstenite/"
+
+[[docs]]
+title = "tokio::test macro"
+url = "https://docs.rs/tokio/latest/tokio/attr.test.html"
+
+[[docs]]
+title = "tokio::time::pause / advance"
+url = "https://docs.rs/tokio/latest/tokio/time/fn.pause.html"

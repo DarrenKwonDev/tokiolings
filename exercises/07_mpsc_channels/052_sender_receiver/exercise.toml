@@ -1,0 +1,37 @@
+id = "052"
+slug = "sender_receiver"
+title = "Sender와 Receiver"
+chapter = "07"
+chapter_title = "MPSC Channels"
+chapter_dir = "07_mpsc_channels"
+difficulty = "Beginner"
+kind = "Implementation"
+time_minutes = 4
+objective = "mpsc 채널을 만들고 값을 보낸 뒤 받아 반환한다."
+theory = "mpsc::channel(capacity)는 (Sender<T>, Receiver<T>) 튜플을 반환한다. Sender::send(value).await는 값을 채널에 넣고, Receiver::recv().await는 Option<T>를 반환한다. 여기서는 capacity 1 채널에 value*2를 보내고 다시 받아 반환한다."
+apis = ["tokio::sync::mpsc::channel", "Sender::send", "Receiver::recv"]
+requirements = ["capacity 1인 mpsc 채널을 만드시오.", "value * 2를 보낸 뒤 Receiver로 받아 반환하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오."]
+manual_review = ["mpsc 채널을 실제로 사용했는지 확인한다. value * 2를 바로 반환해도 동작 테스트는 통과한다."]
+tests = ["doubles_value", "handles_negative_and_zero", "repeatable_calls"]
+hints = ["mpsc 채널은 (tx, rx) 튜플을 만든다. tx.send(...).await로 보내고 rx.recv().await로 받는다.", "let (tx, mut rx) = mpsc::channel(1); tx.send(value * 2).await.unwrap(); rx.recv().await.unwrap()를 반환한다.", "1) mpsc::channel(1) 2) send(value * 2).await 3) recv().await의 값 반환."]
+
+[after_solution]
+learned = "mpsc::channel로 Sender와 Receiver를 만들고 send/recv로 값을 주고받는 기본 흐름을 익혔다."
+why = "send는 값의 소유권을 채널로 이동시키고, recv는 그 소유권을 Receiver 쪽으로 꺼낸다. capacity 1이므로 value*2 하나를 보내는 데는 대기가 필요 없다."
+compiler = "Sender<i32>와 Receiver<i32>는 value*2 리터럴을 통해 타입이 추론된다. recv()는 Option<i32>를 반환하므로 expect로 값을 꺼낸다."
+runtime = "send는 버퍼에 공간이 있으면 즉시 완료되고, recv는 값이 있으면 즉시 반환한다. 둘 다 필요하면 Pending이 되어 다른 태스크가 실행된다."
+mistakes = ["recv()의 Option을 벗기지 않고 i32로 쓰려는 경우", "capacity 0으로 channel을 만들려는 경우(panic)", "Receiver를 mut로 선언하지 않아 recv를 호출하지 못하는 경우"]
+real_world = "액터(actor) 태스크에 명령을 보내는 가장 기본 채널이 mpsc다. Chapter 08에서는 여기에 oneshot 응답 채널을 붙여 request-response를 만든다."
+
+[[docs]]
+title = "tokio::sync::mpsc"
+url = "https://docs.rs/tokio/latest/tokio/sync/mpsc/index.html"
+
+[[docs]]
+title = "mpsc::channel"
+url = "https://docs.rs/tokio/latest/tokio/sync/mpsc/fn.channel.html"
+
+[[docs]]
+title = "Tokio Tutorial - Channels"
+url = "https://tokio.rs/tokio/tutorial/channels"

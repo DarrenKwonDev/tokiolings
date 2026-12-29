@@ -1,0 +1,45 @@
+id = "088"
+slug = "length_prefixed_protocol"
+title = "Length-prefixed Protocol"
+chapter = "11"
+chapter_title = "Async I/O"
+chapter_dir = "11_async_io"
+difficulty = "Advanced"
+kind = "Mini Project"
+time_minutes = 16
+objective = "4바이트 big-endian 길이 + payload 형식의 프레임을 쓰고 읽는 write_frame/read_frame을 구현하고, partial read와 잘린 프레임을 처리한다."
+theory = "Length-prefixed framing은 각 메시지 앞에 payload 길이를 고정 크기(여기서는 u32 big-endian)로 붙여 경계를 명시한다. 수신 측은 먼저 4바이트 헤더를 read_exact로 읽고, 길이만큼 payload를 read_exact로 읽는다. read_exact는 데이터가 조금씩 도착해도 전부 채워질 때까지 반복 읽는다. 깨끗한 EOF(첫 바이트를 읽기 전에 0)는 Ok(None)으로, 헤더나 payload가 중간에 끊긴 경우는 UnexpectedEof 오류로 구분해야 한다. 쓰기는 길이를 big-endian으로 인코딩해 두 write_all로 나누어 보낸다."
+apis = ["AsyncReadExt::read", "AsyncReadExt::read_exact", "AsyncWriteExt::write_all", "u32::to_be_bytes", "u32::from_be_bytes"]
+requirements = ["write_frame은 payload 길이를 u32 big-endian 4바이트로 쓴 뒤 payload를 쓰고 flush하시오.", "read_frame은 첫 바이트를 read로 읽어 0이면 Ok(None)을 반환하시오.", "첫 바이트를 읽었다면 나머지 3바이트 헤더와 payload를 read_exact로 읽어 Ok(Some(payload))를 반환하시오.", "헤더나 payload가 중간에 끝나면 io::Error(UnexpectedEof)를 반환하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오.", "길이 인코딩은 big-endian(u32::to_be_bytes)을 사용하시오."]
+manual_review = []
+tests = ["encodes_big_endian_length_prefix", "writes_and_reads_multiple_frames", "handles_partial_reads", "detects_truncated_frames"]
+hints = ["write_frame은 payload.len()을 u32로 바꿔 to_be_bytes로 4바이트 헤더를 쓰고 payload를 쓴 뒤 flush한다. read_frame은 먼저 1바이트를 읽어 0이면 EOF로 Ok(None), 아니면 나머지 헤더 3바이트와 payload를 read_exact로 읽는다.", "let mut header=[0u8;4]; let first=reader.read(&mut header[..1]).await?; if first==0 { return Ok(None); } reader.read_exact(&mut header[1..]).await?; let len=u32::from_be_bytes(header) as usize; let mut payload=vec![0u8;len]; reader.read_exact(&mut payload).await?; Ok(Some(payload))", "1) write_frame: len → to_be_bytes write_all → payload write_all → flush 2) read_frame: 첫 바이트 read, 0이면 None 3) 나머지 헤더 read_exact 4) from_be_bytes 5) payload vec 할당 후 read_exact 6) Some(payload)."]
+
+[after_solution]
+learned = "length-prefixed framing이 바이트 스트림 위에 메시지 경계를 만들며, read_exact로 partial read를 처리하고 EOF와 truncated frame을 구분해야 한다는 것을 익혔다."
+why = "헤더 4바이트는 big-endian u32 길이를 담고, read_exact는 청크가 3바이트씩 들어와도 4바이트/길이만큼 다 채워질 때까지 반복 읽는다. 첫 바이트를 read로 분리해 0이면 깨끗한 EOF(None), 1~3바이트만 오면 read_exact가 UnexpectedEof를 내 truncated header가 검출된다. payload도 같은 방식으로 잘림을 검출한다."
+compiler = "write_frame/read_frame은 AsyncWrite/AsyncRead + Unpin 제네릭이므로 Cursor, DuplexStream, TcpStream 모두에서 동작한다. Cursor<Vec<u8>>는 AsyncWrite를, Cursor<Vec<u8>>/Cursor<&[u8]>는 AsyncRead를 구현한다."
+runtime = "read_exact는 내부 버퍼에 남은 데이터를 먼저 소비하고, 부족하면 read를 반복한다. 데이터가 없으면 Pending이 되어 다른 태스크가 실행된다. flush는 버퍼가 있는 writer(예: BufWriter)에서도 데이터를 밀어내도록 보장한다."
+mistakes = ["u32 길이를 little-endian/native-endian으로 인코딩해 프로토콜 호환성을 깨는 경우", "read_exact 대신 read 한 번으로 헤더/payload를 읽으려는 경우", "모든 UnexpectedEof를 깨끗한 EOF(None)로 처리해 잘린 프레임을 놓치는 경우", "길이를 신뢰해 비정상적으로 큰 Vec을 할당하는 경우(실무에서는 최대 길이 제한을 둔다)"]
+real_world = "FIX/FAST, WebSocket payload length, protobuf/gRPC 메시지 프레이밍, 거래소 바이너리 프로토콜 등 대부분의 바이너리 프로토콜이 길이 접두사 방식을 사용한다. tokio_util::codec::LengthDelimitedCodec이 이 패턴을 일반화해 제공한다."
+
+[[docs]]
+title = "tokio::io - AsyncRead / AsyncWrite"
+url = "https://docs.rs/tokio/latest/tokio/io/index.html"
+
+[[docs]]
+title = "tokio::net::TcpListener"
+url = "https://docs.rs/tokio/latest/tokio/net/struct.TcpListener.html"
+
+[[docs]]
+title = "tokio::net::TcpStream"
+url = "https://docs.rs/tokio/latest/tokio/net/struct.TcpStream.html"
+
+[[docs]]
+title = "Tokio Tutorial - I/O"
+url = "https://tokio.rs/tokio/tutorial/io"
+
+[[docs]]
+title = "Tokio Tutorial - Framing"
+url = "https://tokio.rs/tokio/tutorial/framing"

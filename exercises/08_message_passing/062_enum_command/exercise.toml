@@ -1,0 +1,41 @@
+id = "062"
+slug = "enum_command"
+title = "enum 기반 Command"
+chapter = "08"
+chapter_title = "Message Passing"
+chapter_dir = "08_message_passing"
+difficulty = "Intermediate"
+kind = "Implementation"
+time_minutes = 10
+objective = "enum Command로 Set/Get/Delete를 정의하고, mpsc Receiver를 소유한 태스크가 HashMap을 조작하게 한다."
+theory = "채널로 여러 종류의 작업을 보내려면 enum으로 명령을 정의한다. 각 variant는 필요한 데이터를 필드로 가진다. Get처럼 응답이 필요한 명령은 oneshot::Sender를 함께 담는다. 서버는 match로 variant를 분기해 HashMap을 조작하고, Get에는 reply.send로 값을 돌려준다. 상태는 서버만 소유하므로 외부 동기화가 필요 없다."
+apis = ["enum Command", "match", "mpsc::Receiver", "oneshot::Sender", "HashMap"]
+requirements = ["run_store는 rx.recv().await로 Command를 하나씩 처리하시오.", "Set { key, value }는 저장/덮어쓰기, Get { key, reply }는 현재 값(Option<i32>)을 reply로 전송, Delete { key }는 키를 제거하시오.", "Receiver가 None을 반환하면 현재 HashMap을 반환하시오."]
+constraints = ["함수 시그니처와 Command enum을 변경하지 마시오."]
+manual_review = ["Delete variant가 실제로 HashMap에서 키를 제거하는지 확인한다."]
+tests = ["set_get_delete_roundtrip", "initial_store_is_kept", "closes_when_all_senders_drop"]
+hints = ["run_store는 while let Some(command) = rx.recv().await로 명령을 받고 match로 Set/Get/Delete를 처리한다. Get에서는 reply.send로 결과를 돌려준다.", "Command::Set { key, value } => { store.insert(key, value); } Command::Get { key, reply } => { let _ = reply.send(store.get(&key).copied()); } Command::Delete { key } => { store.remove(&key); }", "1) while let Some(command) = rx.recv().await 2) match command로 세 variant 처리 3) 루프가 끝나면 store 반환."]
+
+[after_solution]
+learned = "enum Command와 match를 사용하면 하나의 채널로 서로 다른 종류의 상태 변경/조회 명령을 타입 안전하게 보낼 수 있다는 것을 익혔다."
+why = "Set은 HashMap에 삽입/덮어쓰기, Get은 현재 값을 복사해 oneshot으로 응답, Delete는 remove로 제거한다. 모든 변경이 run_store 태스크 안에서 순서대로 일어나므로 경쟁 조건이 없다. Sender가 모두 drop되면 루프가 끝나 최종 store가 반환된다."
+compiler = "match는 Command의 모든 variant를 다뤄야 컴파일된다(exhaustive). Get의 reply: oneshot::Sender<Option<i32>> 타입이 응답 타입을 강제한다."
+runtime = "run_store는 명령이 없으면 rx.recv().await에서 Pending으로 기다린다. 각 명령 처리는 await 없이 즉시 끝나므로 한 번에 하나씩 순서대로 처리된다."
+mistakes = ["Delete에서 remove를 호출하지 않아 삭제가 반영되지 않는 경우", "Get 응답을 보내지 않아 클라이언트의 oneshot Receiver가 영원히 기다리는 경우", "reply.send의 실패(클라이언트가 응답을 버린 경우)를 무시하지 않고 서버를 panic시키는 경우"]
+real_world = "액터 기반 저장소, 주문 관리 태스크, 설정 서비스 등 상태를 소유한 태스크에 명령을 보내는 표준 형태다. Chapter 13의 OMS와 Matching Engine도 이 패턴을 사용한다."
+
+[[docs]]
+title = "tokio::sync::oneshot"
+url = "https://docs.rs/tokio/latest/tokio/sync/oneshot/index.html"
+
+[[docs]]
+title = "tokio::sync::broadcast"
+url = "https://docs.rs/tokio/latest/tokio/sync/broadcast/index.html"
+
+[[docs]]
+title = "tokio::sync::watch"
+url = "https://docs.rs/tokio/latest/tokio/sync/watch/index.html"
+
+[[docs]]
+title = "Tokio Tutorial - Channels"
+url = "https://tokio.rs/tokio/tutorial/channels"

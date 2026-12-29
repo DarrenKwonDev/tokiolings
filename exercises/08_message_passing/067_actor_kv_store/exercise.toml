@@ -1,0 +1,41 @@
+id = "067"
+slug = "actor_kv_store"
+title = "Actor-style Key-Value Store"
+chapter = "08"
+chapter_title = "Message Passing"
+chapter_dir = "08_message_passing"
+difficulty = "Advanced"
+kind = "Mini Project"
+time_minutes = 18
+objective = "ActorHandle과 내부 actor 태스크를 구현해 mpsc 명령 + oneshot 응답으로 KV 저장소를 캡슐화한다."
+theory = "액터(actor)는 상태를 소유한 태스크와 그 상태에 접근하는 핸들로 구성된다. ActorHandle은 mpsc::Sender<ActorCommand>와 actor의 JoinHandle을 소유하고, 공개 메서드 set/get/delete/len은 명령을 보내고 oneshot 응답을 기다린다. shutdown(self)는 Sender를 drop해 actor가 자연스럽게 종료되게 한 뒤 JoinHandle을 await한다. 이 구조에서는 HashMap을 외부에 노출하지 않으므로 Mutex나 RwLock이 전혀 필요 없다."
+apis = ["mpsc::channel", "oneshot::channel", "ActorHandle", "shutdown(self)", "JoinHandle::await"]
+requirements = ["ActorHandle::spawn은 capacity 16인 명령 채널과 actor 태스크(run_actor)를 만들고 핸들을 반환하시오.", "set은 Set 명령을 보내고 완료를 기다리시오.", "get/delete/len은 대응하는 명령을 보내고 oneshot 응답을 Result로 반환하시오.", "run_actor는 Set/Get/Delete/Len 명령을 처리하며, 채널이 닫히면 종료하시오.", "shutdown(self)는 Sender를 drop하고 actor 태스크가 끝날 때까지 기다리시오."]
+constraints = ["공개 타입/메서드 시그니처를 변경하지 마시오.", "저장소를 Arc<Mutex<...>>나 Arc<RwLock<...>>로 공유하지 말고 actor 태스크 내부에만 두시오."]
+manual_review = ["HashMap이 run_actor 지역 변수로만 존재하는지 확인한다. 채널 종료 후 JoinHandle을 await하는 shutdown인지 확인한다."]
+tests = ["actor_operations", "handles_empty_key_and_value", "many_keys_and_deletes"]
+hints = ["ActorHandle::spawn은 mpsc::channel(16)과 tokio::spawn(run_actor(rx))를 만들고 필드에 저장한다. 각 메서드는 명령을 send한 뒤 oneshot 응답을 await한다.", "run_actor는 지역 HashMap을 두고 while let Some(cmd) = rx.recv().await로 Set/Get/Delete/Len을 처리한다. shutdown은 let ActorHandle { tx, join } = self; drop(tx); join.await로 actor 종료를 기다린다.", "1) run_actor: HashMap + recv 루프 + match(Set/Get/Delete/Len, reply.send) 2) spawn: channel(16), spawn(run_actor(rx)) 3) set: tx.send(Set) 4) get/delete/len: oneshot 만들어 보내고 reply_rx.await 5) shutdown: tx drop 후 join.await."]
+
+[after_solution]
+learned = "ActorHandle이 mpsc 명령 채널과 JoinHandle을 캡슐화하고, 상태 HashMap은 actor 태스크만 소유하는 actor 패턴을 완성했다."
+why = "모든 상태 변경은 run_actor 안에서 순서대로 실행된다. 핸들의 메서드는 명령을 보내고 oneshot 응답을 기다리므로 호출자에게는 비동기 API처럼 보인다. shutdown에서 Sender를 drop하면 recv가 None을 반환해 actor 루프가 끝나고 join이 완료된다. HashMap은 actor와 함께 drop되어 누수가 없다."
+compiler = "ActorHandle은 Sender와 JoinHandle을 소유하며 Send다. ActorCommand가 oneshot::Sender를 포함하므로 각 요청의 응답 타입이 컴파일 타임에 강제된다. shutdown(self)는 핸들을 소비해 종료 후 사용을 막는다."
+runtime = "actor는 명령이 없으면 recv().await에서 Pending으로 대기한다. 명령이 오면 즉시 처리하고 응답을 보낸다. 여러 태스크가 ActorHandle을 공유하려면 Arc<ActorHandle>로 감쌀 수 있지만 shutdown은 소유권이 필요하므로 마지막에 Arc::try_unwrap 등을 사용해야 한다."
+mistakes = ["HashMap을 Arc<Mutex<...>>로 밖에 두어 actor 패턴의 장점을 없애는 경우", "shutdown에서 tx를 drop하지 않아 join이 영원히 끝나지 않는 경우", "reply.send 실패를 panic으로 처리해 actor가 죽는 경우", "ActorHandle을 Clone하려다 JoinHandle 소유권 문제를 만나는 경우"]
+real_world = "액터 모델은 주문 관리 시스템(OMS), 매칭 엔진, 세션 관리자, 게임 서버 룸처럼 상태를 단일 태스크가 소유하는 컴포넌트에 적합하다. Chapter 13은 이 패턴 위에 시세/전략/OMS/엔진을 조합한다."
+
+[[docs]]
+title = "tokio::sync::oneshot"
+url = "https://docs.rs/tokio/latest/tokio/sync/oneshot/index.html"
+
+[[docs]]
+title = "tokio::sync::broadcast"
+url = "https://docs.rs/tokio/latest/tokio/sync/broadcast/index.html"
+
+[[docs]]
+title = "tokio::sync::watch"
+url = "https://docs.rs/tokio/latest/tokio/sync/watch/index.html"
+
+[[docs]]
+title = "Tokio Tutorial - Channels"
+url = "https://tokio.rs/tokio/tutorial/channels"

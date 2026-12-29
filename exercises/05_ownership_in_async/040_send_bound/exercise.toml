@@ -1,0 +1,41 @@
+id = "040"
+slug = "send_bound"
+title = "Send bound"
+chapter = "05"
+chapter_title = "Ownership in Async Rust"
+chapter_dir = "05_ownership_in_async"
+difficulty = "Intermediate"
+kind = "Compile Fix"
+time_minutes = 8
+objective = "std::sync::MutexGuard를 await 너머로 들고 갈 때 Future가 Send가 아니게 되는 문제를 임계 영역 축소로 해결한다."
+theory = "tokio::spawn은 Future: Send를 요구한다. std::sync::MutexGuard는 Send가 아니므로, guard를 살려 둔 채 .await를 하면 그 지점을 포함한 Future 전체가 !Send가 된다. 해결책은 lock을 잡고 값을 갱신한 뒤 guard를 블록 끝에서 drop하고, 그 다음에 await하는 것이다. 이렇게 하면 임계 영역이 짧아져 경합도 줄어든다."
+apis = ["tokio::spawn", "std::sync::Mutex", "MutexGuard drop scope", "Send bound"]
+requirements = ["컴파일 오류를 수정하시오.", "MutexGuard를 await 너머로 유지하지 마시오.", "카운터를 1 증가시킨 새 값을 태스크의 반환값으로 돌려주시오."]
+constraints = ["함수 시그니처와 반환 타입을 변경하지 마시오."]
+manual_review = ["yield_now().await가 임계 영역 바깥에 남아 있는지 확인한다."]
+tests = ["returns_updated_value", "many_concurrent_increments", "starts_from_existing_value"]
+hints = ["컴파일러는 std::sync::MutexGuard가 Send가 아니어서 Future를 spawn할 수 없다고 말한다. guard가 await 지점을 넘어 살아 있지 않게 만들어야 한다.", "lock을 잡고 *guard += 1과 새 값 읽기를 작은 블록 { ... } 안에서 끝내 guard를 drop한 뒤, 그 블록 밖에서 yield_now().await를 호출한다.", "1) let updated = { let mut guard = counter.lock()...; *guard += 1; *guard }; 2) yield_now().await; 3) updated 반환."]
+
+[after_solution]
+learned = "std::sync::MutexGuard를 await 너머로 들고 가면 Future가 !Send가 되어 tokio::spawn이 거부된다는 것과, 임계 영역을 좁혀 해결하는 방법을 익혔다."
+why = "guard가 블록 끝에서 drop되면 await 지점에서 Future가 들고 있는 상태에는 Arc<Mutex<i32>>만 남는다. Arc<Mutex<i32>>는 Send+Sync이므로 Future 전체가 Send가 된다. yield는 잠금 밖에서 일어나 다른 태스크를 막지 않는다."
+compiler = "std MutexGuard는 !Send다. guard가 await를 가로질러 살아 있으면 생성된 Future의 상태 기계에 포함되어 Future: !Send가 되고, tokio::spawn의 Send 요구사항을 위반해 컴파일 오류가 난다."
+runtime = "lock은 짧게 유지되고 await 중에는 잠금이 풀려 있다. 다른 태스크가 같은 counter를 잠글 수 있고, 여러 spawn_increment가 순서대로 1..8을 반환한다."
+mistakes = ["guard를 drop하지 않고 await하는 경우", "tokio::sync::Mutex로 바꾸면 컴파일은 되지만 std Mutex로 충분한 짧은 임계 영역에 불필요한 async 오버헤드를 더하는 경우", "lock().unwrap()이 poison panic을 낼 수 있음을 무시하는 경우"]
+real_world = "공유 캐시/카운터를 std::sync::Mutex로 보호하면서 그 안에 await가 없는 것이 이상적이다. 만약 임계 영역 안에서 I/O를 해야 한다면 tokio::sync::Mutex를 사용하되 정말 필요한지 먼저 검토한다."
+
+[[docs]]
+title = "Tokio Tutorial - Spawning: 'static and Send"
+url = "https://tokio.rs/tokio/tutorial/spawning"
+
+[[docs]]
+title = "tokio::task::LocalSet"
+url = "https://docs.rs/tokio/latest/tokio/task/struct.LocalSet.html"
+
+[[docs]]
+title = "tokio::task::spawn_local"
+url = "https://docs.rs/tokio/latest/tokio/task/fn.spawn_local.html"
+
+[[docs]]
+title = "std::rc::Rc"
+url = "https://doc.rust-lang.org/std/rc/struct.Rc.html"

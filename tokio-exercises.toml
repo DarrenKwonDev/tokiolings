@@ -1,0 +1,12 @@
+[project]
+name = "tokio-exercises"
+curriculum_version = "2"
+description = "107 hands-on exercises for learning Tokio and async Rust"
+
+[sync]
+# Personal progress and solved sources are snapshotted to the git branch below.
+# main stays clean so other people can clone and start from unsolved exercises.
+# Auto push/pull is opt-in per clone via `.tokio-exercises/sync.toml`
+# (`cargo run -- sync --enable-auto`); it is intentionally not committed so
+# other people cloning the repo do not inherit the author's personal sync.
+branch = "progress"

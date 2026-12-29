@@ -1,0 +1,45 @@
+id = "103"
+slug = "tick_staleness_select"
+title = "select!로 시세 지연(stale) 감지"
+chapter = "14"
+chapter_title = "Streams, WebSocket & Async Testing"
+chapter_dir = "14_streams_websocket_testing"
+difficulty = "Intermediate"
+kind = "Implementation"
+time_minutes = 9
+objective = "mpsc 시세 채널에서 max_gap 안에 다음 tick이 오면 Ok(price), 채널이 닫히면 Err(\"closed\"), 시간이 지나면 Err(\"stale\")을 반환한다."
+theory = "시세 피드는 데이터가 오지 않는 것과 연결이 끊기는 것을 구분해야 한다. tokio::select!는 여러 Future를 동시에 poll하다 먼저 완료되는 branch를 선택하고 나머지는 drop(취소)한다. rx.recv()는 채널이 닫히면 None을 반환하고, tokio::time::sleep(max_gap)은 시간이 지나면 완료된다. sleep은 select!에서 패배하면 drop되어 타이머가 취소되므로 다음 호출 때 새 타이머가 시작된다. select!의 branch 순서는 공정성(fairness)을 위해 무작위화되지만, 이 문제에서는 두 branch의 결과가 서로 배타적이라 결과가 결정적이다."
+apis = ["tokio::select!", "mpsc::Receiver::recv", "tokio::time::sleep", "tokio::time::timeout"]
+requirements = ["Ok(tick)이면 Ok(price)를 반환하시오.", "채널이 닫혀 recv가 None이면 Err(\"closed\")를 반환하시오.", "max_gap이 지나면 Err(\"stale\")을 반환하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오.", "tokio::time::timeout 없이 select!로 구현하시오."]
+manual_review = []
+tests = ["delivers_next_tick", "returns_stale_after_max_gap", "reports_closed_channel"]
+hints = ["rx.recv()와 tokio::time::sleep(max_gap)을 tokio::select!의 두 branch로 경쟁시킨다.", "recv branch의 결과는 Option<i64>이므로 Some(price)는 Ok(price), None은 Err(\"closed\")로 바꾼다.", "select!에서 진 branch의 sleep Future는 drop되어 취소된다. timeout 크레이트나 timeout() 없이도 staleness를 표현할 수 있다."]
+
+[after_solution]
+learned = "select!로 데이터 도착과 deadline을 경쟁시키고, 패배한 Future가 취소된다는 점을 익혔다."
+why = "select!는 두 Future를 같은 태스크에서 poll한다. 시세가 오면 sleep 타이머는 drop되어 취소되고, 시세가 없으면 sleep이 완료되어 stale을 반환한다. 이 패턴은 heartbeat watchdog, 주문 타임아웃, quote staleness 판정의 기본형이다."
+compiler = "recv가 &mut self를 빌리므로 select! 동안 rx가 독점적으로 빌려진다. tick.ok_or(\"closed\")는 Option<i64>를 Result<i64, &str>로 바꾼다. branch 결과 타입이 모두 Result<i64, &'static str>이어야 한다."
+runtime = "start_paused 런타임에서는 대기 중인 타이머가 있으면 시간이 자동으로 그 타이머까지 진행된다. sleep이 select에서 drop되면 타이머도 취소되어 다음 호출의 max_gap은 새로 시작한다."
+mistakes = ["rx.recv().await만 쓰고 deadline을 두지 않으면 시세가 끊긴 피드를 영원히 기다린다.", "채널이 닫힌 경우(None)와 timeout을 같은 오류로 처리하면 재연결 여부를 결정할 수 없다.", "timeout(max_gap, rx.recv()).await를 써도 동작은 같지만, select!는 여러 이벤트와 함께 확장하기 쉽다."]
+real_world = "거래소 WebSocket에서 1초 이상 새 tick/하트비트가 없으면 stale로 표시하고 재구독하거나 전략 주문을 중단한다. select!는 이 watchdog을 주문 응답 대기, 종료 신호 등 다른 이벤트와 함께 처리할 때 유용하다."
+
+[[docs]]
+title = "futures_util::StreamExt"
+url = "https://docs.rs/futures/latest/futures/stream/trait.StreamExt.html"
+
+[[docs]]
+title = "tokio-stream"
+url = "https://docs.rs/tokio-stream/latest/tokio_stream/"
+
+[[docs]]
+title = "tokio-tungstenite"
+url = "https://docs.rs/tokio-tungstenite/latest/tokio_tungstenite/"
+
+[[docs]]
+title = "tokio::test macro"
+url = "https://docs.rs/tokio/latest/tokio/attr.test.html"
+
+[[docs]]
+title = "tokio::time::pause / advance"
+url = "https://docs.rs/tokio/latest/tokio/time/fn.pause.html"

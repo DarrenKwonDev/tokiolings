@@ -1,0 +1,41 @@
+id = "048"
+slug = "tokio_mutex"
+title = "tokio::sync::Mutex"
+chapter = "06"
+chapter_title = "Shared State"
+chapter_dir = "06_shared_state"
+difficulty = "Intermediate"
+kind = "Implementation"
+time_minutes = 7
+objective = "tokio::sync::Mutex guard를 await 너머로 유지하며 한 라운드에 두 번 증가시키는 작업을 여러 태스크가 수행하게 한다."
+theory = "tokio::sync::Mutex는 guard를 await 너머로 들고 갈 수 있다. lock().await은 비동기로 대기하므로 다른 태스크가 실행될 수 있다. 여기서는 각 라운드마다 guard를 잡고 +1, yield_now().await, 다시 +1을 수행한다. guard가 yield를 가로질러 유지되므로 한 라운드의 두 증가는 다른 태스크와 섞이지 않는다."
+apis = ["tokio::sync::Mutex", "Mutex::lock().await", "tokio::task::yield_now"]
+requirements = ["rounds번 반복하면서 매 라운드 mutex.lock().await으로 guard를 얻으시오.", "guard 안에서 값을 1 증가시키고 yield_now().await 한 뒤 다시 1 증가시키시오.", "마지막 라운드에서 guard가 가진 값을 반환하시오. rounds가 0이면 0을 반환하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오.", "std::sync::Mutex를 사용하지 마시오."]
+manual_review = ["guard를 yield_now().await 너머로 유지했는지 확인한다. guard를 중간에 drop하면 두 증가 사이에 다른 태스크가 끼어들 수 있다."]
+tests = ["single_task_rounds", "zero_rounds", "concurrent_tasks_serialize"]
+hints = ["tokio::sync::Mutex의 lock()은 async 함수이므로 .await가 필요하다. guard를 yield_now().await 동안 그대로 들고 있어야 한 라운드의 두 증가가 원자적으로 보인다.", "for _ in 0..rounds { let mut guard = mutex.lock().await; *guard += 1; yield_now().await; *guard += 1; last = *guard; } 마지막 last를 반환한다.", "1) last = 0 2) rounds번 반복: lock().await → +1 → yield_now().await → +1 → last 갱신 3) last 반환."]
+
+[after_solution]
+learned = "tokio::sync::Mutex는 guard를 await 너머로 유지할 수 있고, 그동안 다른 태스크는 lock().await에서 비동기로 대기한다는 것을 익혔다."
+why = "각 라운드에서 guard가 yield_now().await 동안 살아 있으므로 다른 태스크는 lock을 얻지 못한다. 라운드가 끝나면 guard가 drop되고 다음 태스크가 진입한다. 4개 태스크가 5라운드씩 두 번 증가하므로 최종 값은 정확히 40이다."
+compiler = "tokio::sync::MutexGuard는 Send이므로 guard를 든 Future를 tokio::spawn할 수 있다. std::sync::Mutex였다면 같은 코드가 Send 오류로 컴파일되지 않는다."
+runtime = "lock().await은 즉시 guard를 못 얻으면 Pending이 되어 다른 태스크가 실행될 기회를 준다. 공정성은 Tokio mutex가 FIFO 큐로 보장한다."
+mistakes = ["guard를 yield 전에 drop해 임계 영역을 쪼개는 경우", "증가를 한 번만 하고 두 번 했다고 착각하는 경우", "rounds == 0일 때 0이 아니라 현재 mutex 값을 반환하는 경우"]
+real_world = "연결 상태를 비동기 초기화하면서 보호해야 하거나, 한 임계 영역 안에서 다른 async 호출을 해야 하는 드문 경우에 사용한다. 짧은 카운터 갱신에는 std Mutex나 Atomic이 더 적합하다."
+
+[[docs]]
+title = "Tokio Tutorial - Shared State"
+url = "https://tokio.rs/tokio/tutorial/shared-state"
+
+[[docs]]
+title = "tokio::sync::Mutex"
+url = "https://docs.rs/tokio/latest/tokio/sync/struct.Mutex.html"
+
+[[docs]]
+title = "tokio::sync::RwLock"
+url = "https://docs.rs/tokio/latest/tokio/sync/struct.RwLock.html"
+
+[[docs]]
+title = "std::sync::Mutex"
+url = "https://doc.rust-lang.org/std/sync/struct.Mutex.html"

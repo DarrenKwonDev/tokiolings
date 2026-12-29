@@ -1,0 +1,33 @@
+id = "005"
+slug = "arc_shared_ownership"
+title = "Arc와 공유 소유권"
+chapter = "00"
+chapter_title = "Rust Concurrency Foundations"
+chapter_dir = "00_concurrency_foundations"
+difficulty = "Beginner"
+kind = "Implementation"
+time_minutes = 6
+objective = "Arc::clone으로 여러 스레드가 같은 데이터를 공유하고, strong count로 소유자 수를 관찰한다."
+theory = "Arc<T>는 원자적 참조 카운팅(atomic reference counting)으로 여러 스레드가 같은 값을 공유하게 한다. Arc::clone은 데이터를 복사하지 않고 소유자 수만 늘린다. Arc::strong_count는 현재 살아 있는 Arc 소유자 수를 알려준다. 여기서는 Barrier로 모든 워커가 Arc를 들고 있는 시점을 맞춘 뒤 개수를 읽는다."
+apis = ["std::sync::Arc", "Arc::clone", "Arc::strong_count", "std::sync::Barrier"]
+requirements = ["데이터를 Arc로 감싸고 thread_count개의 스레드에 Arc::clone을 넘기시오.", "각 스레드는 공유 데이터의 길이를 반환하시오.", "모든 워커가 Arc를 보유한 시점의 strong_count와 각 스레드의 반환값을 함께 반환하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오.", "데이터 Vec<String>을 스레드마다 복제하지 마시오."]
+manual_review = ["Arc::clone으로 공유했는지 확인한다. strong_count 테스트가 Vec 복제를 걸러낸다."]
+tests = ["shares_ownership_across_threads", "zero_threads", "empty_data"]
+hints = ["여러 스레드가 같은 Vec<String>을 읽게 하려면 소유권을 공유하는 스마트 포인터가 필요하다.", "Arc::new(data)로 감싸고 각 스레드에 Arc::clone(&shared)를 넘긴다. strong_count를 읽기 전에 모든 스레드가 clone을 들고 있도록 Barrier::new(thread_count + 1)로 동기화한다.", "1) shared = Arc::new(data), barrier = Arc::new(Barrier::new(n + 1)) 2) n개의 스레드 생성: clone 두 개를 move로 넘기고 barrier.wait() 뒤 data.len() 반환 3) spawn 후 owners = Arc::strong_count(&shared) 4) main도 barrier.wait() 5) join 결과와 owners 반환."]
+
+[after_solution]
+learned = "Arc는 데이터를 복사하지 않고 여러 스레드가 같은 소유권을 나누게 하며, strong_count로 살아 있는 소유자 수를 관찰할 수 있다."
+why = "각 워커가 Arc::clone을 소유하고 Barrier 덕분에 main이 개수를 읽는 시점에 아무도 clone을 drop하지 않았다. 그래서 원본 1 + 워커 n = n+1이 된다."
+compiler = "Arc<Vec<String>>은 Send+Sync이므로 스레드 간 이동과 공유가 허용된다. Arc::clone은 &self만 필요하므로 여러 번 호출해도 소유권 충돌이 없다."
+runtime = "참조 카운트는 atomic 연산으로 증감한다. 마지막 Arc가 drop될 때 Vec<String>이 해제된다."
+mistakes = ["Arc 없이 Vec을 clone해 데이터를 복제하는 경우", "Barrier 없이 strong_count를 읽어 워커가 이미 끝난 경우를 계산하지 않는 경우", "Arc<T> 내부를 직접 변경하려다가 T가 불변이라는 점을 잊는 경우(내부 가변성은 Mutex 등과 함께)"]
+real_world = "여러 태스크가 공유하는 설정, 캐시, 연결 풀, 주문장 스냅샷을 Arc로 감싸는 것이 Tokio 코드의 기본 패턴이다. 내부 변경이 필요하면 Arc<Mutex<T>>나 Arc<RwLock<T>>로 확장한다."
+
+[[docs]]
+title = "std::thread"
+url = "https://doc.rust-lang.org/std/thread/index.html"
+
+[[docs]]
+title = "Rust Atomics and Locks - Chapter 1: Basics"
+url = "https://marabos.nl/atomics/basics.html"

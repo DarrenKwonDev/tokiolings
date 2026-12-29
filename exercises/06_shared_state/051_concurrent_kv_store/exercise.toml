@@ -1,0 +1,41 @@
+id = "051"
+slug = "concurrent_kv_store"
+title = "Concurrent Key-Value Store"
+chapter = "06"
+chapter_title = "Shared State"
+chapter_dir = "06_shared_state"
+difficulty = "Advanced"
+kind = "Mini Project"
+time_minutes = 15
+objective = "tokio::sync::RwLock<HashMap> 기반 KV 저장소에 get/set/delete/snapshot과 원자적 compare_and_swap을 구현한다."
+theory = "compare_and_swap(expected, new_value)은 '현재 값이 expected와 같을 때만' new_value로 바꾸고 true를 반환한다. expected가 None이면 키가 없을 때만 삽입한다. 이 연산은 read와 write 사이에 다른 태스크가 끼어들면 안 되므로 하나의 write guard 안에서 비교와 쓰기를 모두 수행해야 한다. 이 원자성 덕분에 CAS 루프로 lock-free에 가까운 카운터 갱신을 만들 수 있다."
+apis = ["tokio::sync::RwLock", "RwLock::read", "RwLock::write", "compare-and-swap loop"]
+requirements = ["new로 빈 저장소를 만드시오.", "get은 값을 clone해 Option<String>으로 반환하시오.", "set은 값을 저장/덮어쓰기하시오.", "delete는 키가 있었으면 true, 없었으면 false를 반환하시오.", "len은 저장된 키 수를 반환하시오.", "snapshot은 (key, value)를 key 오름차순으로 정렬해 반환하시오.", "compare_and_swap은 write guard 안에서 현재 값과 expected를 비교해 같을 때만 new_value를 저장하고 true를 반환하시오."]
+constraints = ["함수 시그니처와 KvStore의 공개 API를 변경하지 마시오.", "compare_and_swap의 비교와 쓰기는 하나의 write guard 안에서 수행하시오."]
+manual_review = ["compare_and_swap이 read guard와 write guard를 따로 잡지 않고 하나의 write guard로 원자적으로 수행되는지 확인한다."]
+tests = ["basic_operations", "cas_semantics", "cas_counter_under_contention"]
+hints = ["읽기 연산은 read guard, 쓰기 연산은 write guard를 사용한다. compare_and_swap은 비교와 쓰기가 하나의 write guard 안에서 끝나야 다른 태스크가 중간에 끼어들지 못한다.", "compare_and_swap에서 let mut guard = self.inner.write().await; let current = guard.get(key).map(String::as_str); if current == expected { guard.insert(...); true } else { false }. snapshot은 read guard에서 모아 key로 정렬한다.", "1) new: RwLock::new(HashMap::new()) 2) get: read().await.get().cloned() 3) set: write().await.insert 4) delete: write().await.remove().is_some() 5) len/snapshot은 read guard 6) CAS는 write guard 하나로 비교 후 insert."]
+
+[after_solution]
+learned = "CAS를 하나의 write guard 안에서 원자적으로 수행해야 stale write가 사라지며, 그 위에 경쟁적인 카운터 갱신 루프를 만들 수 있다는 것을 익혔다."
+why = "비교와 쓰기가 같은 write guard 안에 있으므로 다른 태스크는 그 사이에 값을 바꿀 수 없다. CAS 루프는 실패하면 최신 값을 다시 읽어 재시도하므로 4개 태스크가 25번씩 증가해도 최종 값이 정확히 100이 된다."
+compiler = "RwLock write guard는 &mut HashMap을 제공하므로 insert와 remove가 가능하다. current == expected 비교에서 current는 Option<&str>, expected도 Option<&str>이라 수명 문제 없이 비교된다."
+runtime = "write guard는 한 번에 하나의 태스크만 얻는다. 읽기가 많은 get은 read guard로 동시에 처리된다. CAS 루프는 경합이 심하면 재시도가 늘어나지만 데이터 손실은 없다."
+mistakes = ["get 후 별도의 set으로 CAS를 흉내 내 경쟁 조건을 만드는 경우", "expected가 None일 때 '아무 키나 덮어쓰기'로 구현하는 경우", "snapshot을 정렬하지 않아 테스트/호출자가 순서에 의존하게 되는 경우"]
+real_world = "인메모리 설정/캐시 저장소, 시퀀스 발급기, 락 없이 상태를 갱신하는 CAS 루프의 기초다. 더 큰 규모에서는 Chapter 08의 actor-style KV store나 전용 저장소(Redis 등)로 발전한다."
+
+[[docs]]
+title = "Tokio Tutorial - Shared State"
+url = "https://tokio.rs/tokio/tutorial/shared-state"
+
+[[docs]]
+title = "tokio::sync::Mutex"
+url = "https://docs.rs/tokio/latest/tokio/sync/struct.Mutex.html"
+
+[[docs]]
+title = "tokio::sync::RwLock"
+url = "https://docs.rs/tokio/latest/tokio/sync/struct.RwLock.html"
+
+[[docs]]
+title = "std::sync::Mutex"
+url = "https://doc.rust-lang.org/std/sync/struct.Mutex.html"

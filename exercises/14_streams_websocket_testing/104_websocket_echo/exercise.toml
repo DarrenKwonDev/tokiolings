@@ -1,0 +1,45 @@
+id = "104"
+slug = "websocket_echo"
+title = "WebSocket 에코 클라이언트"
+chapter = "14"
+chapter_title = "Streams, WebSocket & Async Testing"
+chapter_dir = "14_streams_websocket_testing"
+difficulty = "Intermediate"
+kind = "Implementation"
+time_minutes = 10
+objective = "tokio-tungstenite로 ws://addr에 접속해 Text 메시지를 보내고, 서버가 돌려준 첫 Text 메시지를 반환한다."
+theory = "WebSocket은 HTTP Upgrade 핸드셰이크 후 양방향 프레임(Text/Binary/Ping/Pong/Close)을 주고받는 프로토콜이다. tokio-tungstenite의 connect_async(url)이 TCP 연결과 핸드셰이크를 처리하고 WebSocketStream을 돌려준다. WebSocketStream은 Stream(next)과 Sink(send)를 모두 구현하므로 futures_util의 StreamExt::next와 SinkExt::send를 사용한다. Text 메시지는 UTF-8 문자열이며 tungstenite 0.30에서는 Utf8Bytes로 표현된다."
+apis = ["tokio_tungstenite::connect_async", "SinkExt::send", "StreamExt::next", "tungstenite::Message::Text"]
+requirements = ["ws://{addr} 형식의 URL로 접속하시오.", "payload를 Text 메시지로 보내시오.", "서버가 보낸 첫 Text 메시지 내용을 String으로 반환하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오.", "연결/송신/수신 오류는 Err(String)으로 반환하시오."]
+manual_review = []
+tests = ["echoes_text_message", "echoes_unicode_payload", "separate_connections_work"]
+hints = ["tokio_tungstenite::connect_async(format!(\"ws://{addr}\")).await는 (WebSocketStream, Response)를 반환한다.", "futures_util::{SinkExt, StreamExt}를 가져와 ws.send(Message::Text(...)).await, ws.next().await를 사용한다.", "Text 외의 프레임(Ping/Close 등)은 건너뛰고 첫 Text 메시지를 반환한다. 연결이 먼저 끊기면 Err를 반환한다."]
+
+[after_solution]
+learned = "WebSocket 핸드셰이크를 connect_async로 처리하고, Stream+Sink로 메시지를 송수신하는 기본형을 익혔다."
+why = "WebSocketStream은 TCP 위에서 프레임을 읽고 쓰되, Stream과 Sink 두 트레이트를 동시에 구현한다. send().await는 프레임을 쓰고, next().await는 다음 프레임을 꺼낸다. 서버가 돌려준 응답 프레임을 읽어야 에코가 완성된다."
+compiler = "Message::Text는 Utf8Bytes를 요구하므로 String에서 .into()로 변환한다. ws.next()는 Option<Result<Message, Error>>를 반환하므로 Some/Ok를 모두 처리해야 한다. connect_async는 URL 문자열을 ToSocketAddrs가 아닌 tungstenite의 IntoClientRequest로 받는다."
+runtime = "connect_async는 DNS/TCP 연결과 HTTP Upgrade 요청/응답을 비동기로 수행한다. 로컬 테스트에서는 127.0.0.1:0 임시 포트를 사용하므로 병렬 실행에서도 충돌하지 않는다."
+mistakes = ["TCP로 직접 HTTP Upgrade 문자열을 만들어 보내려다 헤더/마스킹 규칙을 틀리게 구현한다. 핸드셰이크는 라이브러리에 맡긴다.", "Text 외 프레임을 모두 오류로 처리하면 Ping/Pong 같은 제어 프레임에서 실패한다.", "서버가 없을 때 connect_async가 실패하는데 이를 unwrap해 panic한다."]
+real_world = "거래소 공개/사설 WebSocket API의 구독 요청, 인증 응답, 주문 응답을 주고받는 클라이언트의 뼈대다. 실제로는 text가 JSON이고 핸드셰이크 이후 ping/pong과 재연결 정책을 추가한다."
+
+[[docs]]
+title = "futures_util::StreamExt"
+url = "https://docs.rs/futures/latest/futures/stream/trait.StreamExt.html"
+
+[[docs]]
+title = "tokio-stream"
+url = "https://docs.rs/tokio-stream/latest/tokio_stream/"
+
+[[docs]]
+title = "tokio-tungstenite"
+url = "https://docs.rs/tokio-tungstenite/latest/tokio_tungstenite/"
+
+[[docs]]
+title = "tokio::test macro"
+url = "https://docs.rs/tokio/latest/tokio/attr.test.html"
+
+[[docs]]
+title = "tokio::time::pause / advance"
+url = "https://docs.rs/tokio/latest/tokio/time/fn.pause.html"

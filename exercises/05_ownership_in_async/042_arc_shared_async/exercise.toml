@@ -1,0 +1,41 @@
+id = "042"
+slug = "arc_shared_async"
+title = "Arc를 이용한 공유"
+chapter = "05"
+chapter_title = "Ownership in Async Rust"
+chapter_dir = "05_ownership_in_async"
+difficulty = "Intermediate"
+kind = "Implementation"
+time_minutes = 8
+objective = "Arc<Vec<u64>>를 Barrier로 동기화한 두 태스크에 공유해 합을 병렬 계산하고 strong_count를 관찰한다."
+theory = "Arc<T>는 Send+Sync이므로 tokio::spawn된 태스크 사이에 안전하게 공유할 수 있다. 두 태스크가 각각 짝수/홀수 인덱스 원소의 합을 계산하게 하고, Barrier(3)으로 main과 두 태스크가 만나도록 한다. main은 Barrier에 도착하기 전에 Arc::strong_count를 읽어 두 태스크가 Arc clone을 들고 있음을 확인한다."
+apis = ["Arc::clone", "Arc::strong_count", "tokio::spawn", "tokio::sync::Barrier"]
+requirements = ["values를 Arc<Vec<u64>>로 감싸 두 태스크에 Arc::clone으로 공유하시오.", "첫 태스크는 짝수 인덱스(0,2,4,...) 원소의 합, 둘째 태스크는 홀수 인덱스 원소의 합을 계산하시오.", "Barrier(3)으로 main과 두 태스크를 동기화하고, 대기 전에 읽은 Arc::strong_count를 owners로 반환하시오.", "반환값은 (두 합의 합, owners)다."]
+constraints = ["함수 시그니처를 변경하지 마시오.", "Vec을 태스크마다 복제하지 마시오."]
+manual_review = ["Arc::clone으로 공유했는지 확인한다. owners 테스트가 복제를 걸러낸다."]
+tests = ["combines_parallel_sums", "reports_live_owners", "empty_values"]
+hints = ["Vec을 Arc로 감싸고 두 태스크에 Arc::clone을 넘긴다. 두 태스크가 Barrier에 도착하기 전에는 Arc clone이 살아 있으므로 main이 읽는 strong_count는 1(원본) + 2(태스크) = 3이다.", "tokio::sync::Barrier::new(3)을 Arc로 감싸 두 태스크와 main이 모두 wait().await 하도록 한다. 각 태스크는 Arc<Vec<u64>>에서 step_by(2)와 skip(1).step_by(2)로 합을 구한다.", "1) data = Arc::new(values), barrier = Arc::new(Barrier::new(3)) 2) even_task spawn (clone 두 개 move, wait 후 step_by(2).sum()) 3) odd_task spawn (wait 후 skip(1).step_by(2).sum()) 4) owners = Arc::strong_count(&data) 5) barrier.wait().await 6) 두 결과를 join해 (even+odd, owners) 반환."]
+
+[after_solution]
+learned = "Arc<Vec<u64>>가 Send+Sync이므로 여러 Tokio 태스크에 공유될 수 있고, Barrier로 동기화하면 strong_count를 결정적으로 관찰할 수 있다는 것을 익혔다."
+why = "두 태스크가 Arc::clone을 소유하고 Barrier에서 대기하므로 main이 strong_count를 읽는 시점에는 세 소유자가 모두 살아 있다. Barrier가 모두를 동시에 출발시킨 뒤 각 태스크는 공유 Vec을 읽기만 하므로 안전하게 병렬 계산된다."
+compiler = "Arc<Vec<u64>>는 Send+Sync다. tokio::spawn의 Future는 Send + 'static이어야 하며, Arc clone을 move로 넘기면 이 조건을 만족한다. Vec을 clone하지 않으므로 데이터 복사가 없다."
+runtime = "Barrier는 마지막 참가자가 도착할 때 모든 대기자를 깨운다. 각 태스크는 서로 다른 워커에서 실행될 수 있지만 읽기 전용 접근이라 동기화가 필요 없다."
+mistakes = ["Barrier 없이 strong_count를 읽어 태스크가 이미 clone을 drop한 뒤의 값을 읽는 경우", "Arc를 clone하지 않고 두 태스크에 move하려는 경우", "Barrier 참가자 수를 잘못 세어 deadlock에 빠지는 경우"]
+real_world = "공유 시세 스냅샷, 설정, 대용량 히스토리 데이터를 여러 태스크가 읽게 할 때 Arc가 기본이다. 내부 변경이 필요하면 Arc<Mutex<T>>, 읽기 위주면 Arc<RwLock<T>>를 사용한다."
+
+[[docs]]
+title = "Tokio Tutorial - Spawning: 'static and Send"
+url = "https://tokio.rs/tokio/tutorial/spawning"
+
+[[docs]]
+title = "tokio::task::LocalSet"
+url = "https://docs.rs/tokio/latest/tokio/task/struct.LocalSet.html"
+
+[[docs]]
+title = "tokio::task::spawn_local"
+url = "https://docs.rs/tokio/latest/tokio/task/fn.spawn_local.html"
+
+[[docs]]
+title = "std::rc::Rc"
+url = "https://doc.rust-lang.org/std/rc/struct.Rc.html"

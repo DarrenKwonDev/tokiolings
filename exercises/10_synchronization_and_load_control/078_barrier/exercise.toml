@@ -1,0 +1,37 @@
+id = "078"
+slug = "barrier"
+title = "Barrier"
+chapter = "10"
+chapter_title = "Synchronization and Load Control"
+chapter_dir = "10_synchronization_and_load_control"
+difficulty = "Intermediate"
+kind = "Behavioral Experiment"
+time_minutes = 8
+objective = "Barrier를 사용해 서로 다른 지연으로 도착하는 워커들이 모두 모인 뒤에만 카운터를 읽게 한다."
+theory = "Barrier::new(n)은 n개의 wait() 호출이 모일 때까지 모든 참가자를 대기시킨다. 마지막 참가자가 도착하면 모두 깨어난다. 여기서는 i번째 워커가 (i+1)*10ms 후 arrived를 1 증가시키고 barrier.wait().await한 뒤 arrived를 읽는다. Barrier가 없으면 먼저 도착한 워커가 아직 도착하지 않은 워커를 세지 못한 값을 읽게 된다."
+apis = ["tokio::sync::Barrier", "Barrier::wait", "AtomicUsize", "tokio::time::sleep"]
+requirements = ["workers가 0이면 빈 Vec을 반환하시오.", "Barrier::new(workers)를 만드시오.", "i번째 워커(i=0..workers)는 (i+1)*10ms sleep 후 arrived를 1 증가시키고 barrier.wait().await 한 뒤 arrived 값을 반환하시오.", "각 워커의 반환값을 모아 Vec으로 반환하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오."]
+manual_review = ["Barrier::wait().await를 arrived 증가 이후, arrived 읽기 이전에 두었는지 확인한다."]
+tests = ["all_workers_see_total", "single_worker", "zero_workers", "many_workers"]
+hints = ["각 워커가 도착 카운터를 증가시킨 뒤 Barrier::wait().await로 다른 워커들을 기다리게 한다. Barrier가 풀린 뒤 읽으면 모두가 도착한 값을 본다.", "let barrier = Arc::new(Barrier::new(workers)); 각 태스크에 arrived와 barrier의 Arc clone을 넘긴다. sleep(delay).await → arrived.fetch_add(1) → barrier.wait().await → arrived.load().", "1) workers==0이면 vec![] 2) arrived=0, barrier=Barrier::new(workers) 3) index마다 delay=(index+1)*10 spawn 4) join 결과 Vec 반환."]
+
+[after_solution]
+learned = "Barrier가 서로 다른 속도로 도착하는 태스크들을 동기화해 모든 참가자가 같은 시점의 상태를 관찰하게 한다는 것을 익혔다."
+why = "가장 늦은 워커가 40ms에 도착해 arrived=4가 되고 barrier.wait()에 도착하는 순간 Barrier가 열린다. 그 전까지 먼저 도착한 워커들은 barrier.wait()에서 Pending으로 기다렸으므로 모두 arrived=4를 읽는다. yield만 사용하면 10ms에 깨어난 워커가 arrived=1을 읽고 완료해 버린다."
+compiler = "Barrier<'_>는 Arc로 공유해 태스크에 넘긴다. wait()는 BarrierWait Future를 반환하며 .await로 모든 참가자가 모일 때까지 기다린다."
+runtime = "Barrier는 내부 카운터를 사용해 마지막 참가자가 도착하면 대기 중인 모든 태스크의 waker를 깨운다. Barrier는 재사용 가능하지만 여기서는 한 번만 사용한다."
+mistakes = ["Barrier 참가자 수를 잘못 세어 deadlock에 빠지는 경우", "Barrier 대신 yield_now만 사용해 동기화를 기대하는 경우", "Barrier가 상태를 저장한다고 생각하는 경우(Barrier는 도착 동기화만 한다)"]
+real_world = "여러 서비스의 초기화가 모두 끝난 뒤 트래픽을 받기 시작하거나, 병렬 계산의 단계 사이를 동기화하거나, 테스트에서 여러 태스크를 같은 지점에서 출발시킬 때 사용한다."
+
+[[docs]]
+title = "tokio::sync::Semaphore"
+url = "https://docs.rs/tokio/latest/tokio/sync/struct.Semaphore.html"
+
+[[docs]]
+title = "tokio::sync::Barrier"
+url = "https://docs.rs/tokio/latest/tokio/sync/struct.Barrier.html"
+
+[[docs]]
+title = "tokio::sync::Notify"
+url = "https://docs.rs/tokio/latest/tokio/sync/struct.Notify.html"

@@ -1,0 +1,37 @@
+id = "054"
+slug = "multiple_producers"
+title = "Multiple Producers"
+chapter = "07"
+chapter_title = "MPSC Channels"
+chapter_dir = "07_mpsc_channels"
+difficulty = "Intermediate"
+kind = "Implementation"
+time_minutes = 7
+objective = "여러 생산자 태스크가 하나의 mpsc Receiver로 값을 보내게 하고, 원본 Sender를 drop해 종료를 보장한다."
+theory = "mpsc의 S는 multi-producer를 뜻한다. Sender::clone으로 만든 여러 핸들을 각 태스크에 넘기면 하나의 Receiver로 값이 모인다. 이때 원본 Sender까지 drop해야 한다는 점이 중요하다. 하나라도 살아 있으면 모든 생산자가 끝나도 recv 루프가 None을 받지 못한다. 값의 도착 순서는 스케줄링에 따라 달라질 수 있으므로 API에서 정렬해 결정적으로 만든다."
+apis = ["Sender::clone", "drop(tx)", "mpsc::channel", "tokio::spawn"]
+requirements = ["inputs의 각 Vec마다 생산자 태스크를 spawn하시오.", "각 생산자는 입력 v를 v*10으로 변환해 공유 채널로 보내시오.", "원본 Sender를 drop한 뒤 채널이 닫힐 때까지 모든 값을 받아 오름차순으로 정렬해 반환하시오.", "모든 생산자 태스크의 완료를 기다리시오."]
+constraints = ["함수 시그니처를 변경하지 마시오."]
+manual_review = ["원본 Sender를 drop했는지 확인한다. 빠뜨리면 테스트의 timeout이 발생한다."]
+tests = ["merges_all_producers", "no_inputs", "many_messages"]
+hints = ["각 생산자에 tx.clone()을 넘기고, 원본 tx는 main에서 drop해야 Receiver가 모든 생산자 종료 후 None을 받는다.", "let mut handles = ...; for input in inputs { let tx = tx.clone(); handles.push(tokio::spawn(async move { for v in input { tx.send(v*10).await...; } })); } drop(tx); 그다음 rx.recv() 루프로 모으고 handles를 await한 뒤 정렬한다.", "1) channel(4) 2) 입력마다 clone을 move한 producer spawn 3) drop(tx) 4) recv 루프로 수집 5) 모든 handle await 6) sort 후 반환."]
+
+[after_solution]
+learned = "여러 생산자가 하나의 Receiver로 보내려면 Sender를 clone하고, 원본 Sender까지 drop해야 채널이 닫힌다는 것을 익혔다."
+why = "각 생산자 태스크가 끝나면 각자의 tx clone이 drop되고, main이 원본 tx를 drop했으므로 모든 Sender가 사라진다. 그러면 버퍼를 다 소진한 뒤 recv가 None을 반환한다. 값은 도착 순서가 비결정적이므로 정렬해 결정적으로 만든다."
+compiler = "tx.clone()은 원본을 빌려 새 Sender를 만든다. async move 블록이 clone을 소유하므로 태스크가 끝나면 자동으로 drop된다. 원본 tx는 drop(tx)로 명시적으로 해제한다."
+runtime = "여러 생산자가 하나의 bounded 버퍼를 두고 경쟁한다. capacity가 가득 차면 생산자들이 send에서 기다리고, 소비자가 공간을 만들면 하나씩 깨어난다."
+mistakes = ["원본 tx를 drop하지 않아 recv 루프가 영원히 끝나지 않는 경우", "도착 순서를 입력 순서로 가정하는 경우", "생산자 panic을 await하지 않아 놓치는 경우"]
+real_world = "여러 거래소/심볼의 시세 수신 태스크가 하나의 전략 태스크로 이벤트를 보내는 구조가 대표적이다. 종료 시에는 모든 수신 태스크가 Sender를 drop하도록 해 전략 태스크가 정상 종료하게 한다."
+
+[[docs]]
+title = "tokio::sync::mpsc"
+url = "https://docs.rs/tokio/latest/tokio/sync/mpsc/index.html"
+
+[[docs]]
+title = "mpsc::channel"
+url = "https://docs.rs/tokio/latest/tokio/sync/mpsc/fn.channel.html"
+
+[[docs]]
+title = "Tokio Tutorial - Channels"
+url = "https://tokio.rs/tokio/tutorial/channels"

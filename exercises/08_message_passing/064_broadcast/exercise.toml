@@ -1,0 +1,41 @@
+id = "064"
+slug = "broadcast"
+title = "broadcast"
+chapter = "08"
+chapter_title = "Message Passing"
+chapter_dir = "08_message_passing"
+difficulty = "Intermediate"
+kind = "Implementation"
+time_minutes = 8
+objective = "broadcast 채널로 하나의 값 스트림을 여러 구독자에게 복사해 전달한다."
+theory = "broadcast::channel(capacity)는 Sender와 초기 Receiver를 만든다. Sender::subscribe()로 구독자를 추가할 수 있고, send(value)는 모든 구독자에게 값을 복사해 전달한다. 느린 구독자가 capacity를 초과해 뒤처지면 RecvError::Lagged(n)이 발생하며 n개의 오래된 메시지를 건너뛴다. 모든 Sender가 drop되면 RecvError::Closed가 발생한다. 여기서는 capacity를 충분히 크게 주어 모든 구독자가 모든 값을 받는지 확인한다."
+apis = ["tokio::sync::broadcast", "Sender::subscribe", "broadcast::Receiver::recv", "RecvError::Closed"]
+requirements = ["capacity가 0이면 1로 간주하시오.", "subscribers명의 구독자를 만들고 각자 태스크에서 sender가 닫힐 때까지 받은 값을 순서대로 Vec<i32>로 모으시오.", "values를 순서대로 broadcast하고 Sender를 drop한 뒤 모든 구독자 결과를 반환하시오.", "subscribers가 0이면 Ok(vec![])를 반환하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오."]
+manual_review = ["broadcast 채널과 subscribe를 사용해 구독자 수만큼 태스크를 만드는지 확인한다."]
+tests = ["all_subscribers_receive_all_values", "single_subscriber", "zero_subscribers_or_values"]
+hints = ["broadcast::channel(capacity)로 Sender를 만들고, tx.subscribe()로 구독자별 Receiver를 얻는다. 각 구독자는 별도 태스크에서 Closed가 나올 때까지 recv한다.", "구독자 태스크를 모두 만든 뒤 tx.send(value)를 values 순서대로 호출하고 drop(tx)한다. 각 태스크는 Result<Vec<i32>, String>을 반환하게 하고 handles를 await해 모은다.", "1) subscribers==0이면 Ok(vec![]) 2) (tx, _) = broadcast::channel(cap) 3) subscribe() 후 태스크 spawn, Closed까지 recv 4) values send 5) drop(tx) 6) handles await해 결과 수집."]
+
+[after_solution]
+learned = "broadcast가 하나의 Sender에서 모든 구독자에게 값을 복사해 전달하고, Sender drop 시 Closed로 구독자들이 종료된다는 것을 익혔다."
+why = "capacity가 16이고 값이 3개이므로 구독자들이 아직 recv하지 않아도 버퍼에 모두 들어가고, 구독자 태스크가 실행될 때 순서대로 꺼낸다. tx가 drop되면 버퍼를 다 비운 뒤 Closed가 되어 루프가 끝난다. 각 구독자는 독립적인 복사본을 받는다."
+compiler = "broadcast::Receiver<i32>는 Clone이 아니라서 각 태스크에 move로 넘긴다. 태스크 반환 타입을 Ok::<Vec<i32>, String>(received)처럼 명시해 에러 타입 추론을 돕는다."
+runtime = "broadcast 버퍼는 링 버퍼다. 느린 구독자가 capacity 이상 뒤처지면 Lagged(n)을 받고 오래된 메시지를 잃는다. 값이 작으면 각 구독자에게 O(구독자 수) 복사가 일어난다."
+mistakes = ["초기 Receiver를 사용하지 않으면서 구독자 수를 셀 때 혼동하는 경우", "capacity가 작아 느린 구독자가 Lagged를 받는 경우", "subscribe()를 send 이후에 호출해 이전 값을 못 받는 경우"]
+real_world = "시세(quotes)를 전략 태스크, 리스크 태스크, 기록 태스크 등 여러 구독자에게 fan-out할 때 broadcast가 기본이다. 느린 구독자를 어떻게 처리할지(Lagged 무시, 연결 끊기, snapshot 재요청)는 시스템 정책에 따라 정한다. Chapter 13의 Market Data Distribution에서 이 패턴을 사용한다."
+
+[[docs]]
+title = "tokio::sync::oneshot"
+url = "https://docs.rs/tokio/latest/tokio/sync/oneshot/index.html"
+
+[[docs]]
+title = "tokio::sync::broadcast"
+url = "https://docs.rs/tokio/latest/tokio/sync/broadcast/index.html"
+
+[[docs]]
+title = "tokio::sync::watch"
+url = "https://docs.rs/tokio/latest/tokio/sync/watch/index.html"
+
+[[docs]]
+title = "Tokio Tutorial - Channels"
+url = "https://tokio.rs/tokio/tutorial/channels"

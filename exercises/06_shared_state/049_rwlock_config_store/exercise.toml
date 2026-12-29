@@ -1,0 +1,41 @@
+id = "049"
+slug = "rwlock_config_store"
+title = "RwLock"
+chapter = "06"
+chapter_title = "Shared State"
+chapter_dir = "06_shared_state"
+difficulty = "Intermediate"
+kind = "Implementation"
+time_minutes = 9
+objective = "tokio::sync::RwLock으로 동시 읽기가 가능한 ConfigStore를 구현하고, 두 읽기 태스크가 read guard를 동시에 유지함을 확인한다."
+theory = "RwLock은 여러 읽기 guard를 동시에 허용하고 쓰기 guard는 단독으로 허용한다. 설정 값처럼 읽기가 압도적으로 많은 데이터에 적합하다. len_synchronized는 read guard를 잡은 채 Barrier에서 기다린다. 두 읽기 태스크가 Barrier를 통과한다는 것은 두 read guard가 동시에 존재한다는 뜻이다. 만약 Mutex로 구현하면 두 번째 태스크가 lock을 얻지 못해 Barrier가 깨지고 timeout이 발생한다."
+apis = ["tokio::sync::RwLock", "RwLock::read", "RwLock::write", "tokio::sync::Barrier"]
+requirements = ["ConfigStore::new로 빈 저장소를 만드시오.", "set은 key/value를 저장하고 기존 값을 덮어쓰시오.", "get은 key에 해당하는 값을 clone해 반환하시오.", "snapshot은 (key, value)를 key 오름차순으로 정렬해 반환하시오.", "len_synchronized는 read guard를 잡은 채 barrier.wait().await 한 뒤 저장소 길이를 반환하시오."]
+constraints = ["함수 시그니처와 ConfigStore의 공개 API를 변경하지 마시오.", "내부 저장소는 tokio::sync::RwLock을 사용하시오."]
+manual_review = ["tokio::sync::RwLock을 사용했는지 확인한다. len_synchronized의 동시성 테스트가 Mutex 구현을 timeout으로 걸러낸다."]
+tests = ["set_get_and_overwrite", "snapshot_is_sorted", "concurrent_readers_share_lock", "empty_store"]
+hints = ["set은 write() guard로 HashMap에 insert하고, get/snapshot은 read() guard로 읽는다. len_synchronized는 read guard를 잡은 상태에서 barrier.wait().await를 호출해야 한다.", "let guard = self.inner.read().await; let len = guard.len(); barrier.wait().await; len. read guard를 잡고 있으므로 다른 읽기 태스크도 동시에 read guard를 얻어 barrier에 도달할 수 있다.", "1) new: RwLock::new(HashMap::new()) 2) set: write().await.insert 3) get: read().await.get().cloned() 4) snapshot: read guard에서 모아 정렬 5) len_synchronized: read guard → len → barrier.wait().await → len."]
+
+[after_solution]
+learned = "RwLock은 동시 읽기를 허용하고 쓰기만 단독으로 허용하며, Barrier와 timeout을 조합하면 그 동시성을 결정적으로 검증할 수 있다는 것을 익혔다."
+why = "두 읽기 태스크가 각각 read guard를 얻어도 서로 배타적이지 않으므로 둘 다 barrier.wait()에 도달한다. Barrier가 풀리면 둘 다 len=2를 반환한다. Mutex였다면 두 번째 read가 lock을 기다리며 barrier에 도달하지 못해 timeout이 된다."
+compiler = "tokio::sync::RwLockReadGuard는 Send이므로 read guard를 든 Future를 spawn할 수 있다. snapshot은 guard를 오래 잡지 않도록 복사한 뒤 drop하고 정렬한다."
+runtime = "읽기 guard가 하나도 없을 때 write가 진행되고, write가 끝나야 새 read가 시작된다. 읽기가 많은 워크로드에서 읽기끼리 병렬로 진행될 수 있다."
+mistakes = ["read guard를 잡은 채로 오래 걸리는 작업을 해 writer를 굶기는 경우", "Mutex와 RwLock을 성능 차이만으로 선택하고 실제 접근 패턴을 보지 않는 경우", "snapshot에서 guard를 잡은 채 정렬/포맷팅까지 해 쓰기를 오래 막는 경우"]
+real_world = "설정, 심볼 메타데이터, 라우팅 테이블처럼 읽기가 압도적으로 많고 가끔 갱신되는 데이터에 적합하다. writer가 드물지 않다면 샤딩이나 actor/메시지 패싱이 더 나을 수 있다."
+
+[[docs]]
+title = "Tokio Tutorial - Shared State"
+url = "https://tokio.rs/tokio/tutorial/shared-state"
+
+[[docs]]
+title = "tokio::sync::Mutex"
+url = "https://docs.rs/tokio/latest/tokio/sync/struct.Mutex.html"
+
+[[docs]]
+title = "tokio::sync::RwLock"
+url = "https://docs.rs/tokio/latest/tokio/sync/struct.RwLock.html"
+
+[[docs]]
+title = "std::sync::Mutex"
+url = "https://doc.rust-lang.org/std/sync/struct.Mutex.html"

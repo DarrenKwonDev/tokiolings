@@ -1,0 +1,41 @@
+id = "023"
+slug = "tokio_spawn"
+title = "tokio::spawn"
+chapter = "03"
+chapter_title = "Spawning"
+chapter_dir = "03_spawning"
+difficulty = "Beginner"
+kind = "Implementation"
+time_minutes = 4
+objective = "tokio::spawn으로 값을 두 배로 만드는 태스크를 만들고 JoinHandle로 결과를 받는다."
+theory = "tokio::spawn은 Future를 받아 JoinHandle<T>를 즉시 반환한다. 태스크는 런타임이 스케줄하는 대로 실행되며, JoinHandle.await는 Result<T, JoinError>를 준다. Future가 'static이어야 하므로 외부 값을 쓸 때는 async move로 소유권을 넘긴다."
+apis = ["tokio::spawn", "async move", "JoinHandle::await"]
+requirements = ["값을 두 배로 만드는 작업을 tokio::spawn으로 실행하시오.", "태스크의 결과를 await해 반환하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오."]
+manual_review = ["실제로 tokio::spawn을 사용했는지 확인한다. 호출한 태스크에서 value * 2만 계산해도 동작 테스트는 통과한다."]
+tests = ["doubles_value", "handles_zero_and_large", "works_from_inside_another_task"]
+hints = ["Future를 새 태스크로 보내려면 Tokio의 spawn 함수를 사용한다. 값은 async move 블록 안으로 이동시킨다.", "let handle = tokio::spawn(async move { value * 2 }); 그다음 handle.await는 Result를 돌려주므로 expect/unwrap으로 값을 꺼낸다.", "1) handle = tokio::spawn(async move { value * 2 }) 2) handle.await.expect(...) 반환."]
+
+[after_solution]
+learned = "tokio::spawn으로 Future를 독립적인 태스크로 만들고 JoinHandle.await로 결과를 받는 기본 형태를 익혔다."
+why = "async move 블록이 value를 소유해 'static Future가 되고, tokio::spawn이 이를 태스크로 등록한다. handle.await는 태스크가 끝나면 Ok(value*2)를 준다."
+compiler = "spawn에는 Future + Send + 'static이 필요하다. u32는 Send이고 async move 블록은 외부 참조를 캡처하지 않으므로 만족한다."
+runtime = "런타임이 이 태스크를 큐에 넣고 워커가 poll한다. 호출 태스크는 handle.await에서 Pending이 되어 다른 태스크를 실행할 수 있다."
+mistakes = ["async move 대신 async를 써서 value를 빌리다 'static 오류를 내는 경우", "handle.await의 Result를 벗기지 않고 u32로 쓰려는 경우", "spawn한 태스크가 즉시 실행된다고 가정하는 경우"]
+real_world = "들어오는 연결마다 요청 처리 태스크를 만들거나, 백그라운드 모니터링 작업을 띄울 때 쓰는 가장 기본 API다."
+
+[[docs]]
+title = "tokio::spawn"
+url = "https://docs.rs/tokio/latest/tokio/task/fn.spawn.html"
+
+[[docs]]
+title = "tokio::task::JoinHandle"
+url = "https://docs.rs/tokio/latest/tokio/task/struct.JoinHandle.html"
+
+[[docs]]
+title = "tokio::task::JoinSet"
+url = "https://docs.rs/tokio/latest/tokio/task/struct.JoinSet.html"
+
+[[docs]]
+title = "Tokio Tutorial - Spawning"
+url = "https://tokio.rs/tokio/tutorial/spawning"

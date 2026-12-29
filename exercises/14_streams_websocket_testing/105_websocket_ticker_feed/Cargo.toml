@@ -1,0 +1,23 @@
+[package]
+name = "tokio-exercises-105"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+name = "exercise"
+path = "src/lib.rs"
+
+[[test]]
+name = "grade"
+path = "../../../templates/tests/105_websocket_ticker_feed.rs"
+
+[dependencies]
+tokio.workspace = true
+tokio-util.workspace = true
+bytes.workspace = true
+tokio-tungstenite.workspace = true
+futures-util.workspace = true
+serde.workspace = true
+serde_json.workspace = true

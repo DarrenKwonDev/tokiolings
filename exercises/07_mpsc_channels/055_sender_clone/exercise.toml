@@ -1,0 +1,37 @@
+id = "055"
+slug = "sender_clone"
+title = "Sender clone"
+chapter = "07"
+chapter_title = "MPSC Channels"
+chapter_dir = "07_mpsc_channels"
+difficulty = "Intermediate"
+kind = "Implementation"
+time_minutes = 7
+objective = "Sender::clone으로 생산자를 늘리고, 각 생산자가 보낸 메시지 수를 정확히 세어 반환한다."
+theory = "Sender::clone은 같은 채널에 연결된 새 핸들을 만든다. 각 clone은 독립적으로 drop될 수 있으며, 채널은 모든 clone이 drop되어야 닫힌다. 이 문제에서는 producers명의 생산자가 각각 per_producer개의 메시지(자기 번호)를 보내고, 원본 Sender를 drop한 뒤 모든 메시지를 수집·정렬한다."
+apis = ["Sender::clone", "mpsc::channel", "drop(tx)", "Vec::sort_unstable"]
+requirements = ["producers개의 태스크를 만들고 각각 Sender clone을 넘기시오.", "id번째 생산자는 id를 per_producer번 보내시오.", "원본 Sender를 drop하고 채널이 닫힐 때까지 모든 값을 받아 정렬해 반환하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오."]
+manual_review = ["Sender::clone을 생산자마다 사용하고 원본을 drop했는지 확인한다."]
+tests = ["collects_from_all_senders", "zero_producers", "zero_messages"]
+hints = ["생산자 수만큼 Sender를 clone해 각 태스크에 하나씩 넘긴다. main에 남은 원본 Sender를 drop해야 한다.", "for id in 0..producers { let tx = tx.clone(); handles.push(tokio::spawn(async move { for _ in 0..per_producer { tx.send(id).await...; } })); } drop(tx); 이후 rx.recv() 루프로 모으고 정렬한다.", "1) channel(8) 2) id마다 clone을 move한 producer spawn 3) drop(tx) 4) recv 루프로 수집 5) handles await 6) sort 후 반환."]
+
+[after_solution]
+learned = "Sender clone마다 독립적인 소유자가 생기며, 채널이 닫히려면 원본을 포함한 모든 Sender가 drop되어야 한다는 것을 익혔다."
+why = "producers명의 생산자가 각자 per_producer개를 보내고 태스크가 끝나며 clone을 drop한다. main이 원본을 drop했으므로 producers==0이어도 채널이 즉시 닫힌다. 정렬된 결과에는 각 id가 per_producer번씩 나타난다."
+compiler = "tx.clone()은 원본을 빌려 새 Sender를 만든다. 각 clone은 async move로 태스크에 이동하며, drop(tx) 이후 원본은 사용할 수 없다."
+runtime = "bounded 버퍼 8을 여러 생산자가 공유한다. 소비자가 계속 recv하므로 생산자들은 backpressure를 받으며 모두 전송을 마친다."
+mistakes = ["원본 Sender를 drop하지 않아 producers==0일 때 채널이 닫히지 않는 경우", "per_producer번 대신 한 번만 보내는 경우", "Sender는 Clone이지만 Receiver는 Clone이 아님을 혼동하는 경우"]
+real_world = "여러 연결/샤드가 하나의 이벤트 처리 태스크로 메시지를 보낼 때 각 태스크가 Sender clone을 소유한다. 종료 신호를 보내려면 원본을 drop하거나 별도 shutdown 채널을 사용해야 한다."
+
+[[docs]]
+title = "tokio::sync::mpsc"
+url = "https://docs.rs/tokio/latest/tokio/sync/mpsc/index.html"
+
+[[docs]]
+title = "mpsc::channel"
+url = "https://docs.rs/tokio/latest/tokio/sync/mpsc/fn.channel.html"
+
+[[docs]]
+title = "Tokio Tutorial - Channels"
+url = "https://tokio.rs/tokio/tutorial/channels"

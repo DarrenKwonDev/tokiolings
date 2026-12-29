@@ -1,0 +1,41 @@
+id = "041"
+slug = "rc_and_await"
+title = "Rc와 await"
+chapter = "05"
+chapter_title = "Ownership in Async Rust"
+chapter_dir = "05_ownership_in_async"
+difficulty = "Intermediate"
+kind = "Debugging"
+time_minutes = 7
+objective = "Rc가 !Send이므로 tokio::spawn에 넘길 수 없다는 것을 이해하고, current_thread 컨텍스트에서 join!으로 안전하게 사용한다."
+theory = "Rc<T>는 비원자적 참조 카운트를 사용하므로 !Send다. 따라서 tokio::spawn에는 넘길 수 없다. 하지만 현재 스레드에서만 실행되는 Future들(join!, LocalSet)은 Send를 요구하지 않으므로 Rc를 공유할 수 있다. 이 문제에서는 Rc<Vec<u64>>를 두 Future가 공유해 각자 합을 계산하고, join!으로 같은 태스크 안에서 실행한다."
+apis = ["std::rc::Rc", "Rc::clone", "tokio::join!", "!Send"]
+requirements = ["values를 Rc<Vec<u64>>로 감싸 두 async 블록에 Rc::clone으로 공유하시오.", "두 블록의 합을 tokio::join!으로 실행해 더한 값을 반환하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오.", "tokio::spawn을 사용하지 마시오.", "입력 Vec을 복제하지 마시오."]
+manual_review = ["Rc를 그대로 공유하고 join!으로 실행했는지 확인한다."]
+tests = ["doubles_sum", "handles_empty_input", "handles_large_values"]
+hints = ["Rc는 참조 카운트를 비원자적으로 바꾸므로 스레드 사이를 이동할 수 없다. tokio::spawn은 Future: Send를 요구하므로 Rc를 캡처한 Future는 spawn할 수 없다.", "같은 태스크 안에서 여러 Future를 동시에 진행시키는 tokio::join!은 Send를 요구하지 않는다. Rc::new(values)를 만들고 Rc::clone을 두 async move 블록에 각각 넘긴다.", "1) shared = Rc::new(values) 2) a = Rc::clone(&shared), b = Rc::clone(&shared) 3) first = async move { a.iter().sum() }, second = async move { b.iter().sum() } 4) join!(first, second) 후 두 합을 더한다."]
+
+[after_solution]
+learned = "Rc는 !Send이므로 spawn할 수 없지만 join!이나 LocalSet 같은 로컬 실행 문맥에서는 안전하게 공유할 수 있다는 것을 확인했다."
+why = "join!은 두 Future를 같은 태스크 안에서 poll하므로 다른 스레드로 보내지 않는다. 따라서 Rc 클론을 각 Future가 소유해도 데이터 레이스가 생기지 않는다. 두 Future가 각각 전체 합을 계산하므로 결과는 2*sum이다."
+compiler = "tokio::spawn을 사용하면 'Rc<Vec<u64>> cannot be sent between threads safely' 오류가 난다. join!은 Send를 요구하지 않으므로 Rc를 캡처한 Future 두 개를 받아들인다."
+runtime = "두 Future는 같은 스레드에서 번갈아 poll된다. Rc의 참조 카운트는 한 스레드에서만 바뀌므로 안전하다. #[tokio::test]의 기본 current_thread 런타임이 이 실행을 지원한다."
+mistakes = ["Rc를 쓴 채 tokio::spawn하려는 경우", "Rc를 Arc로 바꾸면 항상 더 좋다고 생각하는 경우(단일 스레드에서는 Rc가 더 저렴하다)", "Rc<RefCell<T>>를 여러 태스크에서 공유하려다 panic/컴파일 오류를 만나는 경우"]
+real_world = "WASM, 단일 스레드 UI, LocalSet 기반 actor에서 Rc/RefCell 조합이 유용하다. 네트워크 서버처럼 멀티스레드 워커를 쓰는 곳에서는 Arc/Mutex 또는 메시지 패싱을 선택한다."
+
+[[docs]]
+title = "Tokio Tutorial - Spawning: 'static and Send"
+url = "https://tokio.rs/tokio/tutorial/spawning"
+
+[[docs]]
+title = "tokio::task::LocalSet"
+url = "https://docs.rs/tokio/latest/tokio/task/struct.LocalSet.html"
+
+[[docs]]
+title = "tokio::task::spawn_local"
+url = "https://docs.rs/tokio/latest/tokio/task/fn.spawn_local.html"
+
+[[docs]]
+title = "std::rc::Rc"
+url = "https://doc.rust-lang.org/std/rc/struct.Rc.html"

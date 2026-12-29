@@ -1,0 +1,45 @@
+id = "083"
+slug = "tcp_listener"
+title = "TCP Listener"
+chapter = "11"
+chapter_title = "Async I/O"
+chapter_dir = "11_async_io"
+difficulty = "Intermediate"
+kind = "Implementation"
+time_minutes = 6
+objective = "TcpListener를 127.0.0.1:0에 바인딩하고 실제 할당된 로컬 주소를 반환하며 연결을 수락한다."
+theory = "TcpListener::bind((\"127.0.0.1\", 0)).await는 localhost의 빈 포트를 OS가 배정하게 한다. local_addr()로 실제 주소를 얻을 수 있다. 테스트가 고정 포트를 쓰지 않으므로 병렬 실행에서도 충돌하지 않는다. accept().await는 연결이 올 때까지 Pending이며 (TcpStream, peer_addr)를 반환한다."
+apis = ["tokio::net::TcpListener", "TcpListener::bind", "TcpListener::local_addr", "TcpListener::accept"]
+requirements = ["127.0.0.1:0에 TcpListener를 바인딩하시오.", "실제 local_addr을 얻어 (listener, addr)로 반환하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오.", "고정 포트를 사용하지 마시오."]
+manual_review = []
+tests = ["binds_loopback_ephemeral_port", "accepts_a_client_connection", "two_listeners_get_distinct_ports"]
+hints = ["TcpListener::bind에 \"127.0.0.1:0\" 또는 (\"127.0.0.1\", 0)을 넘기면 OS가 빈 포트를 고른다.", "let listener = TcpListener::bind((\"127.0.0.1\", 0)).await?; let addr = listener.local_addr()?; Ok((listener, addr)).", "1) bind((\"127.0.0.1\", 0)).await? 2) local_addr()? 3) (listener, addr) 반환."]
+
+[after_solution]
+learned = "TcpListener::bind와 local_addr로 포트 충돌 없는 로컬 테스트 서버를 만들 수 있고, accept가 연결을 기다린다는 것을 익혔다."
+why = "포트 0은 OS가 사용 가능한 임시 포트를 배정하라는 뜻이다. local_addr()은 실제로 배정된 주소를 반환하므로 클라이언트가 그 주소로 접속할 수 있다. accept는 클라이언트의 3-way handshake가 끝난 연결에 대해 TcpStream과 peer 주소를 준다."
+compiler = "TcpListener::bind는 ToSocketAddrs를 받으므로 튜플/문자열 모두 가능하다. accept().await의 결과는 io::Result<(TcpStream, SocketAddr)>다."
+runtime = "Tokio의 TcpListener는 non-blocking 소켓을 epoll/kqueue에 등록하고, accept할 연결이 없으면 Pending이 된다. 연결이 오면 I/O 드라이버가 태스크를 깨운다."
+mistakes = ["고정 포트(예: 8080)를 사용해 테스트가 충돌하게 하는 경우", "bind에 0을 넘기고 local_addr을 읽지 않아 포트 0으로 접속하려는 경우", "0.0.0.0에 바인딩해 테스트가 외부 인터페이스에 노출되는 경우"]
+real_world = "로컬 테스트 서버, 마이크로서비스, 거래 시스템의 FIX/WebSocket 게이트웨이 모두 TcpListener에서 시작한다. 운영 환경에서는 설정된 포트를, 테스트에서는 0을 사용하는 것이 일반적이다."
+
+[[docs]]
+title = "tokio::io - AsyncRead / AsyncWrite"
+url = "https://docs.rs/tokio/latest/tokio/io/index.html"
+
+[[docs]]
+title = "tokio::net::TcpListener"
+url = "https://docs.rs/tokio/latest/tokio/net/struct.TcpListener.html"
+
+[[docs]]
+title = "tokio::net::TcpStream"
+url = "https://docs.rs/tokio/latest/tokio/net/struct.TcpStream.html"
+
+[[docs]]
+title = "Tokio Tutorial - I/O"
+url = "https://tokio.rs/tokio/tutorial/io"
+
+[[docs]]
+title = "Tokio Tutorial - Framing"
+url = "https://tokio.rs/tokio/tutorial/framing"

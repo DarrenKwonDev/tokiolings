@@ -1,0 +1,41 @@
+id = "099"
+slug = "simplified_matching_engine"
+title = "Simplified Matching Engine"
+chapter = "13"
+chapter_title = "Capstone Project"
+chapter_dir = "13_capstone_project"
+difficulty = "Challenge"
+kind = "Mini Project"
+time_minutes = 25
+objective = "BTreeMap 가격 레벨과 VecDeque 시간 우선순위로 limit order book을 구현하고, maker 가격 체결·부분 체결·취소를 정확히 처리한다."
+theory = "지정가 주문장은 가격 우선, 같은 가격에서는 시간 우선(price-time priority)으로 매칭한다. 매수 호가(bids)는 가장 높은 가격, 매도 호가(asks)는 가장 낮은 가격이 최우선이다. BTreeMap<i64, VecDeque<Order>>를 사용하면 bids는 next_back(), asks는 next()로 최우선 가격을 O(log n)에 찾고, VecDeque 앞쪽이 가장 먼저 들어온 주문이다. 새 주문(taker)이 반대편 최우선 가격과 교차하면(maker 가격 <= buy limit 또는 maker 가격 >= sell limit) 체결한다. 체결 가격은 항상 maker의 가격이고, 수량은 둘 중 작은 쪽이다. maker가 부분 체결되면 남은 수량으로 가격 레벨 맨 앞에 남고, taker가 부분 체결되면 남은 수량이 자신의 limit 가격으로 호가에 들어간다. 수량 0인 주문은 아무것도 하지 않는다."
+apis = ["BTreeMap<i64, VecDeque<Order>>", "BTreeMap::keys().next_back()", "VecDeque::pop_front/push_front/push_back", "price-time priority", "maker price execution"]
+requirements = ["OrderBook::new, submit, best_bid, best_ask, open_orders, cancel을 구현하시오.", "submit은 교차하는 반대편 최우선 호가부터 price-time 우선순위로 체결하고, 체결 가격은 maker의 가격으로 기록하시오.", "체결 후 남은 taker 수량은 자신의 limit 가격으로 호가에 추가하시오.", "체결된 maker가 부분 수량을 남기면 같은 가격 레벨의 맨 앞에 남기시오.", "qty == 0인 주문은 체결/호가 등록 없이 MatchResult { trades: [], remaining_qty: 0 }을 반환하시오.", "cancel(id)은 해당 주문을 찾아 제거해 Some(order)를 반환하고, 없으면 None을 반환하시오."]
+constraints = ["공개 타입과 메서드 시그니처를 변경하지 마시오.", "unsafe를 사용하지 마시오."]
+manual_review = []
+tests = ["rests_non_crossing_orders", "matches_at_maker_price_and_rests_remainder", "respects_price_time_priority", "handles_sell_side_cancel_and_zero_qty"]
+hints = ["bids는 BTreeMap<i64, VecDeque<Order>>에서 next_back()이 최고가, asks는 next()가 최저가다. taker가 반대편 최우선 가격과 교차하면 VecDeque 앞의 maker를 꺼내 체결한다.", "체결 수량 = min(remaining, maker.qty), 체결 가격 = maker.price. maker가 남으면 같은 가격 레벨 맨 앞에 push_front, taker가 남으면 루프 종료 후 자신의 side/price에 push_back한다. 레벨이 비면 BTreeMap에서 제거한다.", "1) remaining=order.qty, trades=vec![] 2) 반대편 best_price가 교차하는 동안: maker pop_front → Trade{taker_id, maker_id, price: maker.price, qty: fill} → remaining/fill 갱신 → maker leftover면 push_front 3) remaining>0이면 자기 호가에 push_back 4) MatchResult 반환."]
+
+[after_solution]
+learned = "BTreeMap과 VecDeque로 가격 우선·시간 우선 order book을 구현하고, maker 가격 체결·부분 체결 잔량 처리·취소가 정확히 맞물려야 한다는 것을 익혔다."
+why = "asks의 next()는 최저 매도가, bids의 next_back()은 최고 매수가를 준다. VecDeque pop_front는 같은 가격에서 가장 먼저 들어온 주문을 꺼낸다. 체결 가격은 maker.price이므로 매수자가 101을 제시해도 99에 팔려는 maker와는 99에 체결된다. 남은 taker 수량은 자신의 limit 가격으로 호가에 남고, 부분 체결된 maker는 시간 우선순위를 유지해 맨 앞에 남는다."
+compiler = "book_mut으로 side에 따라 &mut BTreeMap을 고르고, 레벨을 pop한 뒤 borrow가 끝난 다음 BTreeMap에서 빈 레벨을 제거한다. cancel은 iter_mut로 위치를 찾은 뒤 루프 밖에서 빈 가격 레벨을 제거한다."
+runtime = "순수 동기 자료구조이므로 런타임이 필요 없다. 실제 매칭 엔진 태스크 안에서 이 OrderBook을 소유하고 명령 채널로 submit/cancel을 호출한다."
+mistakes = ["체결 가격을 taker의 limit 가격으로 기록하는 경우", "같은 가격에서 나중에 들어온 주문을 먼저 체결하는 경우(LIFO)", "maker 부분 체결 잔량을 push_back해 시간 우선순위를 잃는 경우", "빈 가격 레벨을 BTreeMap에 남겨 best_bid/best_ask가 잘못된 가격을 가리키는 경우", "qty 0 주문을 호가에 넣어 open_orders가 늘어나는 경우"]
+real_world = "실제 거래소 매칭 엔진은 여기에 시장가/조건부 주문, self-trade prevention, IOC/FOK, 체결 통보, 스냅샷/복구, 결정적 지연 모델 등이 추가된다. 하지만 핵심인 price-time priority order book은 이 구조와 동일하다."
+
+[[docs]]
+title = "Tokio Tutorial - Channels"
+url = "https://tokio.rs/tokio/tutorial/channels"
+
+[[docs]]
+title = "Tokio Tutorial - Graceful Shutdown"
+url = "https://tokio.rs/tokio/tutorial/graceful-shutdown"
+
+[[docs]]
+title = "tokio::sync::broadcast"
+url = "https://docs.rs/tokio/latest/tokio/sync/broadcast/index.html"
+
+[[docs]]
+title = "tokio::sync::mpsc"
+url = "https://docs.rs/tokio/latest/tokio/sync/mpsc/index.html"

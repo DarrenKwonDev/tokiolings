@@ -1,0 +1,33 @@
+id = "006"
+slug = "mutex_mutexguard"
+title = "Mutex와 MutexGuard"
+chapter = "00"
+chapter_title = "Rust Concurrency Foundations"
+chapter_dir = "00_concurrency_foundations"
+difficulty = "Beginner"
+kind = "Implementation"
+time_minutes = 7
+objective = "Arc<Mutex<usize>>를 여러 스레드에서 공유해 경쟁 조건 없이 카운터를 증가시킨다."
+theory = "Mutex<T>는 한 번에 하나의 스레드만 내부 값에 접근하게 한다. lock()은 MutexGuard<T>를 반환하고, guard가 drop될 때 잠금이 풀린다. Arc로 Mutex의 소유권을 공유하면 여러 스레드가 같은 카운터를 안전하게 갱신할 수 있다. increments를 threads개에 정확히 나누어 남는 몫까지 처리해야 한다."
+apis = ["std::sync::Mutex", "Mutex::lock", "MutexGuard", "Arc<Mutex<T>>"]
+requirements = ["Arc<Mutex<usize>> 카운터를 thread_count개의 스레드에서 증가시키시오.", "총 증가 횟수는 정확히 increments가 되어야 하시오.", "thread_count가 0이면 0을 반환하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오.", "원자적 타입(AtomicUsize)을 사용하지 말고 Mutex로 구현하시오."]
+manual_review = ["Mutex::lock으로 임계 영역을 보호하는지 확인한다. 원자적 카운터로 바꾸면 동작은 같지만 이 문제의 학습 목표와 다르다."]
+tests = ["single_thread", "multiple_threads_with_remainder", "many_increments", "zero_threads"]
+hints = ["여러 스레드가 같은 카운터를 소유해야 하고, 동시에 값을 바꾸면 경쟁 조건이 생기므로 한 번에 하나만 접근하게 해야 한다.", "Arc::new(Mutex::new(0))을 만들고 각 스레드에 Arc::clone을 넘긴다. 스레드 안에서는 lock()으로 MutexGuard를 얻어 *guard += 1을 수행한다. increments를 threads로 나눈 몫과 나머지를 정확히 배분한다.", "1) threads == 0이면 0 2) base = increments / threads, rem = increments % threads 3) idx번째 스레드는 base + (idx < rem)번 증가 4) 모든 handle을 join 5) 마지막에 lock으로 값을 읽어 반환."]
+
+[after_solution]
+learned = "공유 가변 상태는 Arc<Mutex<T>>로 감싸고, MutexGuard가 살아 있는 동안에만 임계 영역을 실행해야 한다는 것을 익혔다."
+why = "lock()은 다른 스레드가 guard를 drop할 때까지 기다린다. 각 증가 연산이 guard 안에서 읽기-수정-쓰기로 완료되므로 갱신 손실이 없다. 나머지 배분으로 정확히 increments번 증가한다."
+compiler = "Mutex<T>는 T: Send일 때 Sync이므로 Arc<Mutex<usize>>를 스레드 간 공유할 수 있다. MutexGuard는 DerefMut로 내부 값을 바꾸고 drop 시 자동으로 잠금을 해제한다."
+runtime = "경쟁이 있으면 OS가 스레드를 대기시키고, 잠금이 풀리면 깨운다. 임계 영역이 짧을수록 경합 비용이 줄어든다."
+mistakes = ["increments를 threads로 나눈 몫만 배분해 나머지를 잃는 경우", "lock을 너무 오래 잡아 병렬성을 떨어뜨리는 경우", "panic으로 Mutex가 poison된 뒤 unwrap이 연쇄 panic하는 경우"]
+real_world = "공유 주문 ID 시퀀스, 통계 카운터, 작은 캐시를 여러 스레드/태스크에서 갱신할 때 쓰는 기본 형태다. Tokio에서는 임계 영역 안에 .await가 없다면 std::sync::Mutex가 보통 더 빠르다."
+
+[[docs]]
+title = "std::thread"
+url = "https://doc.rust-lang.org/std/thread/index.html"
+
+[[docs]]
+title = "Rust Atomics and Locks - Chapter 1: Basics"
+url = "https://marabos.nl/atomics/basics.html"

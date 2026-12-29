@@ -1,0 +1,37 @@
+id = "077"
+slug = "limit_concurrency"
+title = "동시 실행 개수 제한"
+chapter = "10"
+chapter_title = "Synchronization and Load Control"
+chapter_dir = "10_synchronization_and_load_control"
+difficulty = "Intermediate"
+kind = "Implementation"
+time_minutes = 10
+objective = "Semaphore로 동시에 실행되는 작업 수를 제한하고, 최대 동시성과 가상 경과 시간이 limit에 맞게 변하는 것을 확인한다."
+theory = "각 작업은 시작 전에 Semaphore::acquire_owned().await로 permit을 얻는다. permit이 없으면 대기하므로 동시에 실행되는 작업 수는 limit을 넘지 못한다. 모두 같은 work_ms만큼 sleep하면 작업은 ceil(tasks/limit)개의 배치로 처리되어 경과 시간이 그만큼 늘어난다. AtomicUsize로 현재 실행 중인 수와 최댓값을 기록해 이를 관찰한다."
+apis = ["Semaphore::new", "Semaphore::acquire_owned", "OwnedSemaphorePermit", "AtomicUsize::fetch_max"]
+requirements = ["limit이 0이면 1로 간주하시오.", "tasks가 0이면 (0, 0)을 반환하시오.", "각 태스크는 owned permit을 획득한 뒤 current를 1 증가시키고 최댓값을 갱신한 뒤 work_ms만큼 sleep하고 current를 1 감소시키시오.", "(관찰된 최대 동시 실행 수, 경과 가상 시간 ms)를 반환하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오.", "Semaphore로 동시 실행 수를 제한하시오."]
+manual_review = ["Semaphore::acquire_owned로 permit을 획득하고 sleep 동안 유지하는지 확인한다."]
+tests = ["limits_active_workers", "elapsed_matches_batches", "fewer_tasks_than_limit", "zero_tasks"]
+hints = ["각 태스크가 sleep하기 전에 Semaphore::acquire_owned().await로 permit을 얻고, sleep이 끝난 뒤 permit을 drop하게 한다. permit을 얻지 못한 태스크는 자동으로 대기한다.", "current와 max_seen을 AtomicUsize로 두고, permit 획득 후 current를 +1, max_seen.fetch_max, sleep, current를 -1 한다. 시작 시각을 기록해 모든 태스크 join 후 elapsed를 반환한다.", "1) tasks==0 처리, limit=max(1) 2) Semaphore::new(limit), current/max_seen AtomicUsize 3) tasks번 spawn: acquire_owned → current+1/max 갱신 → sleep → current-1 → permit drop 4) join 5) (max_seen, elapsed) 반환."]
+
+[after_solution]
+learned = "Semaphore permit을 작업 시작 전에 획득하고 끝까지 유지하면 동시에 실행되는 작업 수를 limit으로 제한할 수 있으며, 대기 작업은 배치로 처리된다는 것을 익혔다."
+why = "limit=2, tasks=5이면 먼저 두 태스크가 permit을 얻어 100ms sleep한다. 나머지는 acquire에서 Pending이다. 100ms에 두 permit이 반납되면 다음 두 태스크가 시작하고, 마지막 하나는 200ms에 시작해 300ms에 끝난다. 최대 동시 실행 수는 2, 경과 시간은 300ms다."
+compiler = "acquire_owned()는 OwnedSemaphorePermit를 반환하므로 'static 태스크 안에서 안전하게 들고 있을 수 있다. Arc<Semaphore>를 clone해 각 태스크에 넘긴다."
+runtime = "permit이 없으면 acquire_owned().await가 Pending이 되어 다른 태스크가 실행될 수 있다. permit이 반납되면 대기 중인 태스크가 깨어난다. sleep은 가상 시간으로 자동 진행된다."
+mistakes = ["permit을 sleep 전에 drop해 제한이 풀리는 경우", "Semaphore를 clone하지 않고 move해 컴파일 오류를 내는 경우", "limit=0으로 Semaphore를 만들면 아무 작업도 시작되지 않는다는 점을 처리하지 않는 경우"]
+real_world = "외부 거래소 API rate limit, DB 커넥션 풀, 동시 다운로드 수 제한, 백그라운드 작업 동시성 제어에 사용한다. 큐잉 정책(무한 대기 vs 즉시 거부)은 다음 문제들에서 다룬다."
+
+[[docs]]
+title = "tokio::sync::Semaphore"
+url = "https://docs.rs/tokio/latest/tokio/sync/struct.Semaphore.html"
+
+[[docs]]
+title = "tokio::sync::Barrier"
+url = "https://docs.rs/tokio/latest/tokio/sync/struct.Barrier.html"
+
+[[docs]]
+title = "tokio::sync::Notify"
+url = "https://docs.rs/tokio/latest/tokio/sync/struct.Notify.html"

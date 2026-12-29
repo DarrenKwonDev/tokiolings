@@ -1,0 +1,45 @@
+id = "073"
+slug = "cancellation_safety"
+title = "Cancellation Safety"
+chapter = "09"
+chapter_title = "Select and Cancellation"
+chapter_dir = "09_select_and_cancellation"
+difficulty = "Advanced"
+kind = "Prediction"
+time_minutes = 8
+objective = "Tokio 주요 연산이 select!/timeout에서 취소되었을 때 안전한지 예측한다."
+theory = "Cancellation safety는 select!의 다른 branch가 이기거나 timeout이 발생해 Future가 drop되었을 때, 그 연산의 진행 상황을 잃지 않는지를 뜻한다. mpsc::Receiver::recv는 cancel safe다: 값이 준비되지 않아 Pending인 동안 취소되면 메시지를 잃지 않는다. oneshot Receiver와 Sleep도 Future를 drop해도 부분 상태가 없거나 값이 채널에 남아 있어 cancel safe로 간주된다. 반면 AsyncReadExt::read_exact와 AsyncWriteExt::write_all은 일부 바이트를 이미 읽거나 쓴 뒤 취소될 수 있으므로, 취소된 뒤 다시 호출하면 앞부분을 잃거나 중복될 수 있다. 이 문제는 실행 전에 각 연산의 cancel safety를 예측해 구조체에 채우는 Prediction 유형이다."
+apis = ["mpsc::Receiver::recv", "oneshot::Receiver", "tokio::time::Sleep", "AsyncReadExt::read_exact", "AsyncWriteExt::write_all"]
+requirements = ["mpsc_recv: mpsc::Receiver::recv가 cancel safe인가?", "oneshot_receiver: oneshot Receiver를 select!에서 &mut로 기다리다 취소해도 안전한가?", "sleep: tokio::time::Sleep이 cancel safe인가?", "read_exact: AsyncReadExt::read_exact가 cancel safe인가?", "write_all: AsyncWriteExt::write_all이 cancel safe인가?", "각 필드를 bool로 채워 반환하시오."]
+constraints = ["answers 함수의 반환 타입과 필드 이름을 변경하지 마시오."]
+manual_review = []
+tests = ["mpsc_recv_is_cancel_safe", "oneshot_and_sleep_are_cancel_safe", "read_exact_and_write_all_are_not_cancel_safe"]
+hints = ["cancel safe란 Future가 완료되기 전에 drop되어도 메시지/데이터를 잃지 않는다는 뜻이다. recv가 Pending일 때는 아직 아무 메시지도 꺼내지 않았다.", "read_exact는 일부 바이트를 읽은 뒤 Pending 상태로 남을 수 있고, write_all도 일부를 쓴 뒤 Pending이 될 수 있다. 이 상태에서 drop되면 어디까지 진행됐는지 사라진다. Sleep과 oneshot Receiver는 drop해도 잃는 진행 상황이 없다.", "mpsc_recv=true, oneshot_receiver=true, sleep=true, read_exact=false, write_all=false."]
+
+[after_solution]
+learned = "cancellation safety는 연산이 Future를 drop해도 진행 상황을 잃지 않는지를 나타내며, recv/oneshot/sleep과 read_exact/write_all이 서로 다르다는 것을 예측했다."
+why = "mpsc recv가 Pending인 동안에는 메시지를 꺼내지 않았으므로 취소해도 다음 recv에서 받을 수 있다. oneshot Receiver는 값이 채널에 남아 있고, Sleep은 drop으로 타이머 등록만 해제된다. read_exact/write_all은 부분 진행 상태가 로컬 변수에만 있어 drop과 함께 사라진다."
+compiler = "이 문제는 타입 수준의 Send/Sync와 달리 컴파일러가 cancel safety를 표시하지 않는다. 각 API 문서의 'Cancel safety' 절이 계약을 설명한다."
+runtime = "select!는 패배한 branch의 Future를 drop한다. 그 Future가 부분 I/O를 수행했다면 그 진행은 사라지고, 외부 스트림에는 이미 읽거나 쓴 바이트만 남는다."
+mistakes = ["모든 Tokio API가 cancel safe라고 가정하는 경우", "select! 루프 안에서 read_exact/write_all을 그대로 사용해 부분 읽기/쓰기를 잃는 경우", "timeout으로 감싼 read_exact가 취소된 뒤 스트림을 그대로 재사용하는 경우"]
+real_world = "select! 루프에서 TCP 프레임을 읽을 때는 cancel-safe한 read/read_buf나 프레임 단위 API를 사용하고, 진행 중인 read_exact/write_all은 별도 태스크에 두거나 상태를 보존하는 방식으로 다룬다. Chapter 11의 framing과 Chapter 13의 프로토콜 설계에서 중요해진다."
+
+[[docs]]
+title = "tokio::select!"
+url = "https://docs.rs/tokio/latest/tokio/macro.select.html"
+
+[[docs]]
+title = "tokio::time::timeout"
+url = "https://docs.rs/tokio/latest/tokio/time/fn.timeout.html"
+
+[[docs]]
+title = "Tokio Tutorial - Select"
+url = "https://tokio.rs/tokio/tutorial/select"
+
+[[docs]]
+title = "Tokio Tutorial - Graceful Shutdown"
+url = "https://tokio.rs/tokio/tutorial/graceful-shutdown"
+
+[[docs]]
+title = "tokio_util::sync::CancellationToken"
+url = "https://docs.rs/tokio-util/latest/tokio_util/sync/struct.CancellationToken.html"

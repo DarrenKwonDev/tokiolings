@@ -1,0 +1,41 @@
+id = "022"
+slug = "sequential_to_concurrent"
+title = "순차 실행을 동시 실행으로 변경"
+chapter = "02"
+chapter_title = "Await and Concurrency"
+chapter_dir = "02_await_and_concurrency"
+difficulty = "Intermediate"
+kind = "Debugging"
+time_minutes = 8
+objective = "이미 동작하는 순차 코드의 반환값을 유지하면서 동시 실행으로 바꿔 지연 시간을 줄인다."
+theory = "초기 코드는 세 개의 fetch를 for 루프에서 하나씩 await하므로 정답은 맞지만 300ms가 걸린다. 세 요청이 서로 독립적이므로 tokio::join!으로 동시에 시작하면 결과 순서는 그대로 유지하면서 시간을 100ms로 줄일 수 있다. '정답이지만 느린 코드'를 '정답이면서 동시적인 코드'로 리팩터링하는 연습이다."
+apis = ["tokio::join!", "tokio::time::Instant", "tokio::time::sleep"]
+requirements = ["세 개의 fetch를 동시에 실행하시오.", "반환되는 Vec<u32>는 입력 ids와 같은 순서를 유지하시오.", "경과 가상 시간은 100ms가 되어야 하시오."]
+constraints = ["함수 시그니처와 fetch 함수를 변경하지 마시오.", "ids는 [u32; 3] 고정 배열이다."]
+manual_review = ["tokio::join!으로 세 Future를 동시에 시작하고 결과를 입력 순서대로 vec에 담았는지 확인한다."]
+tests = ["preserves_input_order", "runs_requests_concurrently", "collects_every_response"]
+hints = ["현재 for 루프는 앞 fetch가 끝나야 다음 fetch를 시작한다. 세 요청은 서로 독립적이므로 동시에 시작해도 된다.", "ids는 길이 3으로 고정되어 있으니 tokio::join!(fetch(ids[0], ...), fetch(ids[1], ...), fetch(ids[2], ...))로 세 Future를 한 번에 진행시킨다. join! 결과 튜플은 인자 순서를 유지한다.", "1) start 기록 2) let (a, b, c) = tokio::join!(fetch(ids[0], log.clone()), fetch(ids[1], log.clone()), fetch(ids[2], log.clone())); 3) (vec![a, b, c], elapsed) 반환."]
+
+[after_solution]
+learned = "정답이지만 순차적인 코드를 join!으로 리팩터링해 결과 순서를 유지하면서 지연 시간을 1/3로 줄이는 방법을 익혔다."
+why = "join!은 세 fetch Future를 동시에 poll한다. 각 Future는 100ms 타이머를 등록하고 Pending이 되며, 가상 시간 100ms에 모두 깨어나 완료된다. join! 결과는 인자 순서를 보존하므로 vec![a, b, c]가 입력 순서와 일치한다."
+compiler = "ids[i]는 Copy이므로 여러 fetch에 그대로 넘길 수 있고, log는 Arc::clone으로 공유한다. join!의 반환 타입은 (u32, u32, u32)다."
+runtime = "세 Future는 같은 태스크 안에서 동시에 대기한다. 각자 100ms 타이머를 등록하므로 전체 대기는 100ms다. 만약 fetch가 CPU를 오래 쓰는 작업이었다면 join!만으로는 병렬화되지 않는다."
+mistakes = ["join! 결과를 Vec에 담을 때 순서를 섞는 경우", "ids를 세 번 move하려 해서 Copy를 잊는 경우", "I/O가 아닌 CPU-bound 작업도 join!으로 병렬화된다고 착각하는 경우"]
+real_world = "여러 심볼의 시세 스냅샷을 동시에 조회하거나, 주문 전 잔고/포지션/리스크 한도를 동시에 확인할 때 흔히 하는 리팩터링이다. 개수가 런타임에 정해지면 Chapter 03의 JoinSet이나 spawn을 사용한다."
+
+[[docs]]
+title = "tokio::join!"
+url = "https://docs.rs/tokio/latest/tokio/macro.join.html"
+
+[[docs]]
+title = "tokio::try_join!"
+url = "https://docs.rs/tokio/latest/tokio/macro.try_join.html"
+
+[[docs]]
+title = "tokio::time::sleep"
+url = "https://docs.rs/tokio/latest/tokio/time/fn.sleep.html"
+
+[[docs]]
+title = "Tokio Tutorial - Spawning (join!)"
+url = "https://tokio.rs/tokio/tutorial/spawning"

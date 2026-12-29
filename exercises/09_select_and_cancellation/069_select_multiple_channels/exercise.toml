@@ -1,0 +1,45 @@
+id = "069"
+slug = "select_multiple_channels"
+title = "여러 채널 동시 대기"
+chapter = "09"
+chapter_title = "Select and Cancellation"
+chapter_dir = "09_select_and_cancellation"
+difficulty = "Intermediate"
+kind = "Implementation"
+time_minutes = 8
+objective = "select!로 두 oneshot 응답 채널을 동시에 기다리고, 먼저 도착한 메시지의 출처와 값을 반환한다."
+theory = "select!는 서로 다른 타입의 Future도 함께 기다릴 수 있다. 여기서는 두 지연 후 oneshot으로 값을 보내는 태스크를 만들고, select!로 두 Receiver 중 먼저 완료되는 쪽을 고른다. 출처를 구분해야 하므로 각 branch가 (\"a\", value) 또는 (\"b\", value)를 반환하게 한다. 같은 시각에 도착할 수 있는 경우에는 biased를 사용해 우선순위를 명시할 수 있다."
+apis = ["tokio::select!", "oneshot::Receiver", "tokio::spawn", "tokio::time::sleep"]
+requirements = ["a_ms 후 a_value를 보내는 태스크와 b_ms 후 b_value를 보내는 태스크를 spawn하시오.", "select!로 먼저 도착한 응답을 기다려 (\"a\", a_value) 또는 (\"b\", b_value)를 반환하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오."]
+manual_review = []
+tests = ["first_channel_wins", "second_channel_wins", "preserves_payload"]
+hints = ["각 지연 뒤 oneshot Sender로 값을 보내는 태스크를 두 개 spawn한다. main에서는 두 Receiver를 select!로 기다린다.", "let (tx_a, rx_a) = oneshot::channel(); ... select! { biased; v = rx_a => (\"a\", v.unwrap()), v = rx_b => (\"b\", v.unwrap()), }. 먼저 도착한 쪽이 완료된다.", "1) 두 oneshot channel 생성 2) 각각 sleep 후 send하는 태스크 spawn 3) select!로 rx_a/rx_b 대기 4) (출처, 값) 반환."]
+
+[after_solution]
+learned = "select!가 서로 다른 Future(oneshot Receiver)를 동시에 기다리고, 먼저 완료된 쪽의 결과와 출처를 반환할 수 있다는 것을 익혔다."
+why = "두 태스크가 각자 sleep 뒤 oneshot으로 값을 보낸다. 더 짧은 지연의 Sender가 먼저 값을 보내 해당 Receiver가 Ready가 되고, select!가 그 branch를 실행한다. 다른 Receiver와 Sender는 drop된다."
+compiler = "두 branch 모두 (&'static str, i32)를 반환하므로 select!의 결과 타입이 일관된다. biased는 동시에 준비된 경우 첫 번째 branch를 우선시킨다."
+runtime = "select!는 두 oneshot Receiver를 poll한다. 값이 아직 없으면 Pending이 되고, Sender가 값을 보내면 waker가 깨운다. 선택되지 않은 Receiver는 drop된다."
+mistakes = ["동률일 때의 승자를 가정하는 경우", "select! branch에서 rx.await를 다시 호출하는 경우(이미 완료된 Future를 다시 await)", "Sender를 drop해 Receiver가 에러를 내게 하고 unwrap하는 경우"]
+real_world = "주문 응답과 취소 신호, 두 거래소의 견적 응답, 작업 완료와 타임아웃을 동시에 기다릴 때 사용하는 형태다."
+
+[[docs]]
+title = "tokio::select!"
+url = "https://docs.rs/tokio/latest/tokio/macro.select.html"
+
+[[docs]]
+title = "tokio::time::timeout"
+url = "https://docs.rs/tokio/latest/tokio/time/fn.timeout.html"
+
+[[docs]]
+title = "Tokio Tutorial - Select"
+url = "https://tokio.rs/tokio/tutorial/select"
+
+[[docs]]
+title = "Tokio Tutorial - Graceful Shutdown"
+url = "https://tokio.rs/tokio/tutorial/graceful-shutdown"
+
+[[docs]]
+title = "tokio_util::sync::CancellationToken"
+url = "https://docs.rs/tokio-util/latest/tokio_util/sync/struct.CancellationToken.html"

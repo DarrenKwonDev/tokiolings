@@ -1,0 +1,53 @@
+id = "090"
+slug = "poll_ready_pending"
+title = "Poll::Ready / Poll::Pending"
+chapter = "12"
+chapter_title = "Future Internals"
+chapter_dir = "12_future_internals"
+difficulty = "Intermediate"
+kind = "Behavioral Experiment"
+time_minutes = 8
+objective = "Countdown Future가 Pending을 반환할 때마다 waker.wake_by_ref()를 호출하고, 정확히 n번 Pending 후 Ready가 되는 것을 확인한다."
+theory = "poll이 Poll::Pending을 반환할 때 Future는 '아직 준비되지 않았다'고 말한다. 이때 다시 poll받으려면 Context의 Waker를 통해 '준비되면 깨워 달라'고 등록하거나, 즉시 다시 poll받아야 함을 wake_by_ref()로 알려야 한다. Countdown은 남은 횟수가 0보다 크면 1 감소시키고 wake_by_ref() 후 Pending, 0이면 Ready를 반환한다."
+apis = ["Poll::Ready", "Poll::Pending", "Waker::wake_by_ref", "std::task::Wake", "count polls"]
+requirements = ["Countdown::new(n)은 remaining=n인 Future를 만드시오.", "poll에서 remaining == 0이면 Poll::Ready(\"liftoff\")를 반환하시오.", "remaining > 0이면 remaining을 1 감소시키고 cx.waker().wake_by_ref()를 호출한 뒤 Poll::Pending을 반환하시오."]
+constraints = ["함수/타입 시그니처를 변경하지 마시오.", "unsafe를 사용하지 마시오."]
+manual_review = []
+tests = ["zero_is_immediately_ready", "counts_down_across_polls", "wakes_on_each_pending_poll"]
+hints = ["poll에서 remaining이 0인지 먼저 확인한다. 0이면 Ready, 아니면 remaining을 줄이고 Pending을 반환한다.", "Pending을 반환하기 전에 cx.waker().wake_by_ref()를 호출해야 다음 poll을 받을 수 있다. 순서는 remaining 감소 → wake_by_ref → Poll::Pending.", "1) if self.remaining == 0 { return Poll::Ready(\"liftoff\"); } 2) self.remaining -= 1; 3) cx.waker().wake_by_ref(); 4) Poll::Pending."]
+
+[after_solution]
+learned = "Pending을 반환하는 Future는 Waker를 통해 자신을 다시 poll해 달라고 알려야 하며, Countdown이 정확히 remaining번 Pending 후 Ready가 되는 상태 기계임을 확인했다."
+why = "remaining=3이면 poll마다 3→2, 2→1, 1→0으로 감소하며 세 번 Pending과 wake를 반복한다. 다음 poll에서 remaining이 0이므로 Ready(\"liftoff\")를 반환한다. wake_by_ref는 Waker를 소비하지 않고 재사용한다."
+compiler = "Countdown은 Unpin이므로 Pin<&mut Self>에서 필드를 안전하게 수정할 수 있다. wake_by_ref는 &Waker를 받으므로 Context의 Waker를 복제하지 않고 호출할 수 있다."
+runtime = "실제 executor는 wake_by_ref 호출을 받으면 이 태스크를 실행 큐에 다시 넣는다. 아무도 wake하지 않으면 Pending된 태스크는 다시 poll되지 않는다."
+mistakes = ["Pending을 반환하면서 wake를 호출하지 않아 영원히 완료되지 않는 경우", "wake를 호출한 뒤 Ready를 반환해 불필요한 재스케줄을 만드는 경우", "remaining을 감소시키지 않아 무한히 Pending인 경우"]
+real_world = "tokio::time::Sleep은 타이머가 만료될 때 Waker를 호출하고, mpsc Receiver는 메시지가 도착할 때 Waker를 호출한다. 모든 비동기 primitive의 핵심은 이 'Pending + Waker 등록' 계약이다."
+
+[[docs]]
+title = "std::future::Future"
+url = "https://doc.rust-lang.org/std/future/trait.Future.html"
+
+[[docs]]
+title = "std::task::Poll"
+url = "https://doc.rust-lang.org/std/task/enum.Poll.html"
+
+[[docs]]
+title = "std::task::Context"
+url = "https://doc.rust-lang.org/std/task/struct.Context.html"
+
+[[docs]]
+title = "std::task::Waker"
+url = "https://doc.rust-lang.org/std/task/struct.Waker.html"
+
+[[docs]]
+title = "std::task::Wake"
+url = "https://doc.rust-lang.org/std/task/trait.Wake.html"
+
+[[docs]]
+title = "std::pin::Pin"
+url = "https://doc.rust-lang.org/std/pin/struct.Pin.html"
+
+[[docs]]
+title = "Asynchronous Programming in Rust - Executors and Wakers"
+url = "https://rust-lang.github.io/async-book/02_execution/02_future.html"

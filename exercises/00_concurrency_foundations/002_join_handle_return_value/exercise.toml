@@ -1,0 +1,33 @@
+id = "002"
+slug = "join_handle_return_value"
+title = "JoinHandle과 반환값"
+chapter = "00"
+chapter_title = "Rust Concurrency Foundations"
+chapter_dir = "00_concurrency_foundations"
+difficulty = "Beginner"
+kind = "Implementation"
+time_minutes = 5
+objective = "JoinHandle::join으로 워커 스레드의 반환값을 수집하고, 클로저가 동적으로 전달되는 것을 관찰한다."
+theory = "thread::spawn은 JoinHandle<T>를 반환한다. T는 클로저의 반환 타입이다. join()을 호출하면 스레드가 끝날 때까지 기다렸다가 Result<T, Box<dyn Any + Send>>를 준다. 스레드가 panic하면 Err가 된다. 클로저를 인자로 받는 함수는 FnOnce() -> i32 + Send + 'static 제약을 사용한다."
+apis = ["std::thread::JoinHandle<T>", "JoinHandle::join", "FnOnce() -> T + Send + 'static"]
+requirements = ["전달받은 클로저 f를 새 스레드에서 실행하시오.", "f의 반환값과 그 스레드의 ThreadId를 반환하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오.", "호출한 스레드에서 f를 실행하지 마시오."]
+manual_review = ["클로저 f가 thread::spawn으로 이동되어 실행되는지 확인한다."]
+tests = ["returns_closure_result", "executes_on_worker_thread", "different_closures"]
+hints = ["f는 한 번만 호출할 수 있는 클로저이고, 소유권째 새 스레드로 보내야 한다.", "thread::spawn(move || ...)로 f를 옮기고, 클로저 안에서 f()를 호출한다. 반환값은 handle.join()에서 꺼낸다.", "1) handle = thread::spawn(move || (f(), thread::current().id())) 2) handle.join().expect(...) 3) 그 튜플을 반환한다."]
+
+[after_solution]
+learned = "클로저를 스레드로 이동시켜 실행하고, JoinHandle<T>의 T가 클로저의 반환 타입이 된다는 것을 확인했다."
+why = "move 키워드가 f의 소유권을 새 스레드 클로저로 옮긴다. 새 스레드는 f()를 호출한 뒤 결과와 자신의 ThreadId를 반환하고, join이 그 튜플을 호출자에게 전달한다."
+compiler = "F: FnOnce() -> i32 + Send + 'static이므로 f를 정확히 한 번 호출할 수 있고, 다른 스레드로 안전하게 이동할 수 있으며, 참조가 아닌 소유 데이터만 캡처했음이 보장된다."
+runtime = "OS 스레드가 f를 실행한다. join은 반환값이 준비될 때까지 호출 스레드를 블로킹한다."
+mistakes = ["join()의 Result를 unwrap하지 않고 T로 착각하는 경우", "move를 빼서 f를 빌리려다 'static 오류가 나는 경우", "FnMut나 Fn을 요구해 불필요하게 제약을 넓히는 경우"]
+real_world = "작업 클로저를 워커에 위임하는 간단한 스레드 풀이나 테스트 하네스에서 자주 쓰는 패턴이다. Tokio의 tokio::spawn도 클로저를 받아 JoinHandle<T>를 돌려준다는 점에서 모양이 닮았다."
+
+[[docs]]
+title = "std::thread"
+url = "https://doc.rust-lang.org/std/thread/index.html"
+
+[[docs]]
+title = "Rust Atomics and Locks - Chapter 1: Basics"
+url = "https://marabos.nl/atomics/basics.html"

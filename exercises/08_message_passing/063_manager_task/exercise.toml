@@ -1,0 +1,41 @@
+id = "063"
+slug = "manager_task"
+title = "Manager Task"
+chapter = "08"
+chapter_title = "Message Passing"
+chapter_dir = "08_message_passing"
+difficulty = "Intermediate"
+kind = "Implementation"
+time_minutes = 10
+objective = "상태를 소유한 manager 태스크가 Increment/Get 명령을 처리하고, 응답 실패에도 계속 동작하게 한다."
+theory = "Manager Task는 자신만 상태를 변경하는 태스크다. 클라이언트는 mpsc로 명령을 보내고, Increment는 누적 결과를, Get은 현재 값을 oneshot으로 돌려받는다. 클라이언트가 응답 채널을 버려 reply.send가 실패해도 manager는 계속 다음 명령을 처리해야 한다. 채널이 닫히면 manager는 최종 값을 반환하고 종료한다."
+apis = ["mpsc::Receiver", "oneshot::Sender", "while let Some", "state ownership"]
+requirements = ["run_manager는 count=0에서 시작해 Increment { by, reply }마다 count += by 후 새 count를 reply로 보내시오.", "Get { reply }는 현재 count를 reply로 보내시오.", "reply.send 실패는 무시하고 계속 진행하시오.", "Receiver가 닫히면 최종 count를 반환하시오."]
+constraints = ["함수 시그니처와 ManagerCommand enum을 변경하지 마시오."]
+manual_review = ["reply.send의 Result를 무시(let _ =)해 클라이언트가 사라져도 manager가 계속 동작하는지 확인한다."]
+tests = ["increments_accumulate", "negative_increments", "dropped_reply_is_ignored", "no_commands"]
+hints = ["count를 run_manager 지역 변수로 두고 명령을 처리할 때마다 갱신한다. reply.send는 Result를 반환하므로 실패해도 let _ =로 무시한다.", "while let Some(command) = rx.recv().await { match command { Increment { by, reply } => { count += by; let _ = reply.send(count); } Get { reply } => { let _ = reply.send(count); } } } 루프 후 count 반환.", "1) count = 0 2) recv 루프 3) Increment: count += by, reply.send(count) 4) Get: reply.send(count) 5) 루프 종료 후 count 반환."]
+
+[after_solution]
+learned = "상태를 소유한 manager 태스크가 명령을 순서대로 처리하므로 외부 동기화가 필요 없고, 응답 채널 실패를 무시하면 클라이언트 이탈에도 강건해진다는 것을 익혔다."
+why = "모든 Increment가 같은 manager 태스크 안에서 count += by로 누적된다. 클라이언트가 응답 Receiver를 drop해도 reply.send는 Err를 반환할 뿐이며 let _ =가 이를 무시하므로 상태 변경은 유지된다. tx가 drop되면 rx.recv가 None을 주고 루프가 끝나 count가 반환된다."
+compiler = "ManagerCommand는 oneshot::Sender를 포함하지만 Send다. mpsc 채널과 oneshot 채널의 타입이 메시지 프로토콜을 컴파일 타임에 강제한다."
+runtime = "manager는 명령이 없으면 recv().await에서 대기한다. 각 명령은 즉시 처리되므로 응답 순서는 요청 순서와 같다."
+mistakes = ["reply.send의 Err를 unwrap해 클라이언트 이탈 시 manager가 panic하는 경우", "count를 덮어써 누적하지 않는 경우", "tx를 drop하지 않아 manager가 끝나지 않는 경우"]
+real_world = "포지션/리스크 관리 태스크, 세션 매니저, 레이트 리미터처럼 단일 소유 상태를 순차적으로 갱신하는 컴포넌트에 적합하다. Chapter 13의 OMS도 같은 구조를 확장한다."
+
+[[docs]]
+title = "tokio::sync::oneshot"
+url = "https://docs.rs/tokio/latest/tokio/sync/oneshot/index.html"
+
+[[docs]]
+title = "tokio::sync::broadcast"
+url = "https://docs.rs/tokio/latest/tokio/sync/broadcast/index.html"
+
+[[docs]]
+title = "tokio::sync::watch"
+url = "https://docs.rs/tokio/latest/tokio/sync/watch/index.html"
+
+[[docs]]
+title = "Tokio Tutorial - Channels"
+url = "https://tokio.rs/tokio/tutorial/channels"

@@ -1,0 +1,41 @@
+id = "033"
+slug = "current_thread_runtime"
+title = "current_thread runtime"
+chapter = "04"
+chapter_title = "Runtime and Scheduling"
+chapter_dir = "04_runtime_and_scheduling"
+difficulty = "Intermediate"
+kind = "Behavioral Experiment"
+time_minutes = 7
+objective = "current_thread 런타임에서 spawn된 태스크들이 호출한 OS 스레드와 같은 ThreadId에서 실행된다는 것을 관찰한다."
+theory = "current_thread 런타임은 하나의 OS 스레드 위에서 여러 태스크를 협력적으로 실행한다. block_on을 호출한 스레드가 곧 실행 스레드이며, tokio::spawn된 태스크도 모두 그 스레드에서 poll된다. 따라서 태스크들이 block_on 호출자의 ThreadId와 같은 ID를 관찰한다."
+apis = ["Builder::new_current_thread", "tokio::spawn", "std::thread::current().id()", "Runtime::block_on"]
+requirements = ["current_thread 런타임을 만드시오.", "그 런타임 안에서 태스크 3개를 spawn해 각 태스크가 실행된 OS 스레드의 ThreadId를 수집하시오.", "block_on을 호출한 스레드의 ThreadId와 세 태스크의 ThreadId 목록을 (호출자, 태스크들)로 반환하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오.", "multi_thread 런타임을 사용하지 마시오."]
+manual_review = []
+tests = ["all_tasks_share_caller_thread", "three_tasks_are_collected", "works_from_another_os_thread"]
+hints = ["OS 스레드가 하나뿐인 런타임을 직접 만들어야 한다. block_on을 호출한 스레드와 태스크가 실행되는 스레드가 같은지 ThreadId로 비교한다.", "Builder::new_current_thread().enable_all().build()로 런타임을 만들고, block_on 안에서 tokio::spawn 세 개를 만든다. 각 태스크에서 std::thread::current().id()를 반환하게 한다.", "1) caller = current().id() 2) current_thread 런타임 생성 3) block_on에서 태스크 3개 spawn 후 join해 ids 수집 4) (caller, ids) 반환."]
+
+[after_solution]
+learned = "current_thread 런타임의 모든 태스크가 block_on 호출자와 같은 OS 스레드에서 실행된다는 것을 ThreadId로 확인했다."
+why = "current_thread 런타임은 별도 워커 스레드를 만들지 않고 block_on을 호출한 스레드를 실행 스레드로 사용한다. spawn된 태스크는 모두 그 스레드의 실행 큐에서 poll된다. yield_now가 있어도 같은 스레드다."
+compiler = "ThreadId는 Copy+Eq이므로 Vec에 담아 반환할 수 있다. 태스크 Future는 'static이어야 하므로 외부 참조 없이 current().id()를 직접 읽는다."
+runtime = "태스크 세 개가 하나의 OS 스레드에서 번갈아 실행된다. 한 태스크가 await 없이 무한 루프를 돌면 같은 런타임의 다른 태스크는 영원히 실행되지 못한다."
+mistakes = ["current_thread 런타임이 태스크마다 스레드를 만든다고 생각하는 경우", "CPU-bound 루프를 yield 없이 돌려 같은 런타임의 타이머/다른 태스크를 굶기는 경우", "멀티스레드 런타임과 ThreadId 관찰 결과를 혼동하는 경우"]
+real_world = "current_thread 런타임은 테스트, 단일 스레드 CLI, LocalSet과 함께 쓰는 !Send 작업, WASM 타깃에서 유용하다. 멀티 코어 병렬성이 필요 없는 I/O 중심 작업에서는 오버헤드가 적다."
+
+[[docs]]
+title = "tokio::main"
+url = "https://docs.rs/tokio/latest/tokio/attr.main.html"
+
+[[docs]]
+title = "tokio::runtime::Builder"
+url = "https://docs.rs/tokio/latest/tokio/runtime/struct.Builder.html"
+
+[[docs]]
+title = "tokio::task::yield_now"
+url = "https://docs.rs/tokio/latest/tokio/task/fn.yield_now.html"
+
+[[docs]]
+title = "tokio::task::spawn_blocking"
+url = "https://docs.rs/tokio/latest/tokio/task/fn.spawn_blocking.html"

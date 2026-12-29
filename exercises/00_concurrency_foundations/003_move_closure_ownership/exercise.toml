@@ -1,0 +1,33 @@
+id = "003"
+slug = "move_closure_ownership"
+title = "move closure와 소유권 이전"
+chapter = "00"
+chapter_title = "Rust Concurrency Foundations"
+chapter_dir = "00_concurrency_foundations"
+difficulty = "Beginner"
+kind = "Compile Fix"
+time_minutes = 6
+objective = "참조를 캡처한 클로저가 'static 요구사항을 만족하지 못하는 이유를 이해하고 move로 소유권을 이전한다."
+theory = "thread::spawn에 넘기는 클로저는 'static이어야 한다. 새 스레드는 호출 스레드보다 오래 살 수 있으므로 호출 스택의 지역 변수를 빌릴 수 없다. move 클로저는 캡처한 값의 소유권을 가져가므로 'static이 된다. 대신 호출자는 그 값을 더 이상 사용할 수 없다."
+apis = ["move closure", "thread::spawn", "'static bound"]
+requirements = ["주어진 함수가 컴파일되도록 수정하시오.", "원본 String을 복제하지 말고 소유권째 새 스레드로 옮기시오.", "새 스레드에서 원본 문자열과 그 스레드의 ThreadId를 반환하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오.", "문자열을 clone하거나 호출 스레드에서 값을 반환하지 마시오."]
+manual_review = ["String을 clone하지 않고 move로 이동했는지 확인한다. 동작만으로는 clone과 원본 이동을 구분하기 어렵다."]
+tests = ["returns_original_text", "runs_on_worker_thread", "handles_unicode"]
+hints = ["컴파일러는 클로저가 text를 빌려서 새 스레드로 가져가려 한다고 알려준다. 새 스레드는 호출 스택보다 오래 살 수 있다.", "클로저가 캡처한 값을 소유하게 만들려면 클로저 앞에 move를 붙인다. thread::spawn(move || ...) 형태다.", "1) let handle = thread::spawn(move || (text, thread::current().id())); 2) handle.join() 3) 성공 값을 반환한다. text는 이제 호출자에서 사용할 수 없다."]
+
+[after_solution]
+learned = "move 클로저가 캡처 변수의 소유권을 가져가 'static 요구사항을 만족시키는 방법을 익혔다."
+why = "text의 소유권이 클로저로 이동하면 클로저는 호출 스택의 수명에 묶이지 않는다. 따라서 새 스레드가 호출 스레드보다 오래 살아도 안전하다."
+compiler = "move가 없으면 E0373(closure may outlive current function)이 발생한다. move가 있으면 String: Send 덕분에 스레드 간 이동이 허용되고, 원래 변수는 이동 후 사용 불가가 된다."
+runtime = "문자열의 힙 버퍼 소유권이 새 스레드로 넘어가고, 스레드가 끝나면서 그 버퍼를 해제한다."
+mistakes = ["move를 붙인 뒤 원래 변수를 다시 쓰려 해서 borrow of moved value 오류가 나는 경우", "move를 붙였는데도 &text를 캡처해 참조를 옮기는 경우", "clone으로 해결해 불필요한 복사를 만드는 경우"]
+real_world = "요청 본문, 주문 객체, 설정 문자열처럼 소유권이 명확한 데이터를 백그라운드 작업으로 넘길 때 기본이 되는 패턴이다. tokio::spawn에서도 똑같이 async move가 필요하다."
+
+[[docs]]
+title = "std::thread"
+url = "https://doc.rust-lang.org/std/thread/index.html"
+
+[[docs]]
+title = "Rust Atomics and Locks - Chapter 1: Basics"
+url = "https://marabos.nl/atomics/basics.html"

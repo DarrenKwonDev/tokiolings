@@ -1,0 +1,41 @@
+id = "029"
+slug = "join_set"
+title = "JoinSet"
+chapter = "03"
+chapter_title = "Spawning"
+chapter_dir = "03_spawning"
+difficulty = "Intermediate"
+kind = "Implementation"
+time_minutes = 8
+objective = "JoinSet에 태스크를 넣고 join_next로 완료되는 대로 결과를 수집한다."
+theory = "JoinSet은 동적으로 늘어나는 태스크 집합을 관리한다. set.spawn(future)로 태스크를 추가하고, set.join_next().await는 완료된 태스크 하나의 결과를 Option<Result<T, JoinError>>로 준다. 모든 태스크가 끝나고 JoinSet이 비면 None이 된다. JoinSet을 drop하면 남은 태스크들이 abort된다."
+apis = ["tokio::task::JoinSet", "JoinSet::spawn", "JoinSet::join_next"]
+requirements = ["delays의 각 d마다 d 밀리초 sleep 후 d*10을 반환하는 태스크를 JoinSet에 spawn하시오.", "join_next로 모든 결과를 수집하시오.", "수집한 값들과 경과 가상 시간(ms)을 반환하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오.", "완료 순서는 보장되지 않으므로 정렬은 테스트에서 처리한다."]
+manual_review = ["JoinSet::spawn과 join_next 루프를 사용했는지 확인한다."]
+tests = ["collects_all_results", "runs_tasks_concurrently", "handles_empty_input"]
+hints = ["JoinSet에 모든 태스크를 넣은 뒤, 비어질 때까지 join_next().await를 반복해야 한다.", "set.spawn(async move { ... })로 추가하고 while let Some(result) = set.join_next().await { ... }로 수집한다. 반환값은 Result<T, JoinError>다.", "1) start 기록 2) JoinSet 생성 후 각 delay를 spawn 3) join_next 루프로 values에 push 4) (values, elapsed) 반환."]
+
+[after_solution]
+learned = "JoinSet이 동적으로 늘어나는 태스크 집합을 관리하고 완료 순서대로 결과를 수집한다는 것을 익혔다."
+why = "각 태스크는 delay만큼 sleep하므로 10ms, 20ms, 30ms 순서로 완료된다. join_next는 준비된 태스크의 결과를 하나씩 반환하고, 모든 태스크가 끝나면 None을 반환한다."
+compiler = "set.spawn의 Future는 Send + 'static이어야 한다. join_next가 주는 Result<T, JoinError>에서 expect로 값을 꺼낸다."
+runtime = "JoinSet은 내부적으로 태스크를 추적한다. set이 drop될 때 아직 남아 있는 태스크는 abort되어 누수가 없다. join_next는 완료된 태스크가 없으면 Pending이다."
+mistakes = ["join_next를 한 번만 호출하고 나머지 결과를 버리는 경우(JoinSet drop 시 남은 태스크가 abort됨)", "완료 순서를 입력 순서로 착각하는 경우", "JoinSet을 계속 유지하면서 완료된 태스크를 회수하지 않아 메모리가 쌓이는 경우"]
+real_world = "네트워크 서버에서 연결마다 태스크를 JoinSet에 넣고 하나가 끝날 때마다 회수하는 패턴, 또는 여러 다운로드 작업을 동적으로 추가하며 관리할 때 JoinSet이 적합하다."
+
+[[docs]]
+title = "tokio::spawn"
+url = "https://docs.rs/tokio/latest/tokio/task/fn.spawn.html"
+
+[[docs]]
+title = "tokio::task::JoinHandle"
+url = "https://docs.rs/tokio/latest/tokio/task/struct.JoinHandle.html"
+
+[[docs]]
+title = "tokio::task::JoinSet"
+url = "https://docs.rs/tokio/latest/tokio/task/struct.JoinSet.html"
+
+[[docs]]
+title = "Tokio Tutorial - Spawning"
+url = "https://tokio.rs/tokio/tutorial/spawning"

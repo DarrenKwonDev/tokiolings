@@ -1,0 +1,41 @@
+id = "043"
+slug = "local_set_spawn_local"
+title = "LocalSet과 spawn_local"
+chapter = "05"
+chapter_title = "Ownership in Async Rust"
+chapter_dir = "05_ownership_in_async"
+difficulty = "Advanced"
+kind = "Implementation"
+time_minutes = 10
+objective = "LocalSet::spawn_local로 !Send인 Rc를 사용하는 로컬 태스크를 만들고 결과를 수집한다."
+theory = "tokio::task::spawn_local은 현재 스레드에 묶인 로컬 태스크를 만든다. Send를 요구하지 않으므로 Rc를 캡처할 수 있지만, 반드시 LocalSet::run_until 안에서 실행해야 한다. LocalSet은 current_thread 런타임과 함께 사용한다. 여기서는 Rc<Vec<u32>>를 두 로컬 태스크에 공유해 각자 합을 구하고, strong_count를 함께 반환한다."
+apis = ["tokio::task::LocalSet", "LocalSet::run_until", "tokio::task::spawn_local", "Rc::strong_count"]
+requirements = ["LocalSet을 만들고 run_until 안에서 두 개의 spawn_local 태스크를 실행하시오.", "각 태스크는 Rc<Vec<u32>>의 전체 합을 계산하시오.", "두 합을 더한 값과 두 태스크가 Rc를 들고 있을 때의 Rc::strong_count를 (total, owners)로 반환하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오.", "tokio::spawn을 사용하지 마시오."]
+manual_review = ["LocalSet::run_until과 spawn_local을 사용했는지 확인한다."]
+tests = ["sums_with_local_tasks", "reports_rc_owners", "handles_empty_values"]
+hints = ["tokio::spawn은 Send를 요구하므로 Rc를 넘길 수 없다. 대신 현재 스레드에 묶인 spawn_local을 LocalSet 안에서 사용한다.", "let local = tokio::task::LocalSet::new(); local.run_until(async { ... }).await 안에서 tokio::task::spawn_local을 두 번 호출한다. Rc::clone을 각 태스크에 move하고 strong_count를 읽는다.", "1) shared = Rc::new(values) 2) LocalSet::new() 3) run_until 안에서 Rc clone 두 개로 spawn_local 두 개 생성 4) owners = Rc::strong_count(&shared) 5) 두 JoinHandle을 await해 합을 더하고 (total, owners) 반환."]
+
+[after_solution]
+learned = "spawn_local과 LocalSet이 !Send 타입을 사용하는 로컬 태스크를 현재 스레드에 묶어 실행하는 방법을 제공한다는 것을 익혔다."
+why = "LocalSet은 로컬 태스크를 현재 스레드에서만 poll하므로 Rc를 태스크 사이에 공유해도 다른 스레드로 이동하지 않는다. 두 태스크가 Rc clone을 들고 있는 동안 main이 strong_count를 읽으면 3이다."
+compiler = "tokio::spawn을 쓰면 Rc<Vec<u32>> cannot be sent between threads safely 오류가 난다. spawn_local의 Future는 'static이지만 Send는 요구하지 않으므로 Rc를 캡처할 수 있다."
+runtime = "LocalSet은 current_thread 런타임에서 실행해야 한다. #[tokio::test]의 기본 런타임이 current_thread이므로 이 테스트가 동작한다. 멀티스레드 런타임에서 LocalSet을 쓰려면 run_until을 호출한 스레드에 로컬로 유지해야 한다."
+mistakes = ["tokio::spawn과 spawn_local을 혼동하는 경우", "LocalSet::run_until 밖에서 spawn_local을 호출해 panic하는 경우", "Rc를 여러 OS 스레드에서 공유하려는 경우"]
+real_world = "단일 스레드 actor 시스템, WASM, 스레드 로컬 캐시/상태를 다루는 작업에서 LocalSet이 유용하다. 예를 들어 !Send인 레거시 클라이언트를 한 스레드에 가두고 비동기 인터페이스로 감쌀 때 사용한다."
+
+[[docs]]
+title = "Tokio Tutorial - Spawning: 'static and Send"
+url = "https://tokio.rs/tokio/tutorial/spawning"
+
+[[docs]]
+title = "tokio::task::LocalSet"
+url = "https://docs.rs/tokio/latest/tokio/task/struct.LocalSet.html"
+
+[[docs]]
+title = "tokio::task::spawn_local"
+url = "https://docs.rs/tokio/latest/tokio/task/fn.spawn_local.html"
+
+[[docs]]
+title = "std::rc::Rc"
+url = "https://doc.rust-lang.org/std/rc/struct.Rc.html"

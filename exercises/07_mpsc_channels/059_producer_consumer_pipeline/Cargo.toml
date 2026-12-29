@@ -1,0 +1,19 @@
+[package]
+name = "tokio-exercises-059"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+name = "exercise"
+path = "src/lib.rs"
+
+[[test]]
+name = "grade"
+path = "../../../templates/tests/059_producer_consumer_pipeline.rs"
+
+[dependencies]
+tokio.workspace = true
+tokio-util.workspace = true
+bytes.workspace = true

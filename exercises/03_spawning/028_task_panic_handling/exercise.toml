@@ -1,0 +1,41 @@
+id = "028"
+slug = "task_panic_handling"
+title = "태스크 내부 panic 처리"
+chapter = "03"
+chapter_title = "Spawning"
+chapter_dir = "03_spawning"
+difficulty = "Intermediate"
+kind = "Implementation"
+time_minutes = 7
+objective = "태스크 안에서 발생한 panic이 호출자를 죽이지 않고 JoinError로 전달된다는 것을 확인한다."
+theory = "tokio::spawn으로 만든 태스크에서 panic이 나면 그 태스크만 unwind되고 런타임은 계속 동작한다. JoinHandle.await는 Err(JoinError)를 반환하며, 이 에러는 is_panic()으로 확인할 수 있다. 호출자는 panic을 Result로 처리해 프로그램 전체가 죽지 않게 할 수 있다."
+apis = ["tokio::spawn", "JoinHandle::await", "JoinError", "JoinError::is_panic"]
+requirements = ["should_panic이 true이면 태스크 안에서 panic하시오.", "그렇지 않으면 7을 반환하는 태스크를 만드시오.", "JoinError를 사람이 읽을 수 있는 String으로 변환해 Err로 반환하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오.", "호출자를 panic시켜서는 안 됩니다."]
+manual_review = []
+tests = ["successful_task_returns_ok", "panic_becomes_err", "runtime_recovers_after_panic"]
+hints = ["tokio::spawn 태스크 안에서 panic이 나면 JoinHandle.await가 Err(JoinError)를 반환한다. 호출자에서 unwrap하지 말고 Result로 변환해야 한다.", "handle.await.map_err(|err| ...)를 사용한다. err.is_panic()으로 panic 여부를 구분하고 format!(\"... {err}\")로 메시지를 만들 수 있다.", "1) spawn(async move { if should_panic { panic!(...) } 7 }) 2) handle.await 3) map_err로 String 변환해 반환."]
+
+[after_solution]
+learned = "spawn된 태스크의 panic은 JoinError로 격리되어 호출자가 Result로 처리할 수 있다는 것을 확인했다."
+why = "Tokio는 태스크의 Future를 poll하다 panic이 나면 이를 catch해 JoinError::Panic으로 JoinHandle에 저장한다. 다른 태스크와 런타임은 계속 동작한다."
+compiler = "handle.await의 타입은 Result<u32, JoinError>다. unwrap하면 JoinError에서 panic하지만, map_err를 쓰면 Result<u32, String>으로 바꿀 수 있다."
+runtime = "panic한 태스크의 JoinHandle은 Err를 반환하고, 같은 런타임의 다른 태스크는 영향을 받지 않는다. 단, panic hook이 stderr에 메시지를 출력할 수 있다."
+mistakes = ["JoinHandle.await를 unwrap해 panic을 호출자로 전파하는 경우", "panic을 정상적인 에러 처리 수단으로 남용하는 경우", "spawn_blocking 스레드의 panic도 같은 방식으로 처리된다는 점을 놓치는 경우"]
+real_world = "요청 처리 태스크가 panic해도 서버 전체가 죽지 않게 하려면 JoinError를 로깅하고 500 응답으로 바꿔야 한다. 다만 panic은 복구 가능한 오류가 아니므로 정상 오류는 Result로 다루는 것이 원칙이다."
+
+[[docs]]
+title = "tokio::spawn"
+url = "https://docs.rs/tokio/latest/tokio/task/fn.spawn.html"
+
+[[docs]]
+title = "tokio::task::JoinHandle"
+url = "https://docs.rs/tokio/latest/tokio/task/struct.JoinHandle.html"
+
+[[docs]]
+title = "tokio::task::JoinSet"
+url = "https://docs.rs/tokio/latest/tokio/task/struct.JoinSet.html"
+
+[[docs]]
+title = "Tokio Tutorial - Spawning"
+url = "https://tokio.rs/tokio/tutorial/spawning"

@@ -1,0 +1,41 @@
+id = "034"
+slug = "multi_thread_runtime"
+title = "multi_thread runtime"
+chapter = "04"
+chapter_title = "Runtime and Scheduling"
+chapter_dir = "04_runtime_and_scheduling"
+difficulty = "Intermediate"
+kind = "Behavioral Experiment"
+time_minutes = 8
+objective = "multi_thread 런타임의 워커 스레드 수를 확인하고, spawn된 태스크가 호출자와 다른 워커 스레드에서 실행됨을 관찰한다."
+theory = "Builder::new_multi_thread().worker_threads(n)은 n개의 워커 스레드를 가진 런타임을 만든다. block_on은 호출 스레드에서 Future를 구동하지만, tokio::spawn된 태스크는 워커 풀에서 실행된다. Handle::current().metrics().num_workers()로 설정된 워커 수를 확인할 수 있다. worker_threads를 지정하지 않으면 보통 CPU 코어 수를 사용하므로 환경에 따라 달라진다. 여기서는 3으로 명시해 결정적으로 검증한다."
+apis = ["Builder::new_multi_thread", "Builder::worker_threads", "Handle::current().metrics().num_workers", "tokio::spawn"]
+requirements = ["worker_threads(3)인 multi_thread 런타임을 만드시오.", "그 런타임 안에서 호출자 ThreadId와 태스크 1개의 ThreadId, worker_threads 수, task_count=1을 RuntimeReport로 반환하시오."]
+constraints = ["함수 시그니처와 RuntimeReport 구조체를 변경하지 마시오."]
+manual_review = []
+tests = ["reports_three_workers", "task_runs_off_caller_thread", "report_is_consistent_across_calls"]
+hints = ["멀티스레드 런타임은 Builder::new_multi_thread()로 만들고 worker_threads(3)으로 워커 수를 명시한다. 워커 수는 Handle::current().metrics().num_workers()로 읽을 수 있다.", "caller_thread는 block_on 바깥에서 std::thread::current().id()로 기록한다. block_on 안에서 tokio::spawn한 태스크가 std::thread::current().id()를 반환하게 해 task_thread를 얻는다.", "1) caller 기록 2) multi_thread worker_threads(3) 런타임 생성 3) block_on에서 num_workers와 spawn 태스크의 ThreadId 수집 4) RuntimeReport 조립."]
+
+[after_solution]
+learned = "multi_thread 런타임이 지정한 수의 워커 스레드를 만들고, spawn된 태스크가 block_on 호출자와 다른 워커에서 실행된다는 것을 확인했다."
+why = "new_multi_thread는 워커 스레드 3개를 만들고 태스크를 그 큐에 분배한다. block_on은 호출자 스레드에서 실행되지만 spawn된 태스크는 워커가 poll하므로 ThreadId가 다르다."
+compiler = "ThreadId: Send + Copy이므로 spawn된 태스크가 반환할 수 있고 block_on 결과로 꺼낼 수 있다. RuntimeReport는 Eq를 유도해 비교 가능하다."
+runtime = "Tokio 워커는 work-stealing 방식으로 태스크를 실행한다. 어떤 워커가 특정 태스크를 실행할지는 보장되지 않으므로, 테스트는 '호출자와 다르다'와 '워커 수'만 확인하고 특정 워커를 지정하지 않는다."
+mistakes = ["worker_threads를 지정하지 않아 머신마다 테스트 결과가 달라지는 경우", "multi_thread에서도 block_on Future가 워커에서 실행된다고 착각하는 경우", "특정 태스크가 특정 워커에서 실행된다고 가정하는 경우"]
+real_world = "네트워크 서버, 거래 시스템처럼 여러 연결과 타이머를 동시에 처리해야 하는 서비스의 기본 런타임이다. 워커 수는 CPU 코어 수와 워크로드(주로 CPU-bound인지 I/O-bound인지)를 고려해 조정한다."
+
+[[docs]]
+title = "tokio::main"
+url = "https://docs.rs/tokio/latest/tokio/attr.main.html"
+
+[[docs]]
+title = "tokio::runtime::Builder"
+url = "https://docs.rs/tokio/latest/tokio/runtime/struct.Builder.html"
+
+[[docs]]
+title = "tokio::task::yield_now"
+url = "https://docs.rs/tokio/latest/tokio/task/fn.yield_now.html"
+
+[[docs]]
+title = "tokio::task::spawn_blocking"
+url = "https://docs.rs/tokio/latest/tokio/task/fn.spawn_blocking.html"

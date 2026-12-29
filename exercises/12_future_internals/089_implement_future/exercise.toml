@@ -1,0 +1,53 @@
+id = "089"
+slug = "implement_future"
+title = "Future trait 직접 구현"
+chapter = "12"
+chapter_title = "Future Internals"
+chapter_dir = "12_future_internals"
+difficulty = "Intermediate"
+kind = "Implementation"
+time_minutes = 8
+objective = "ReadyOnce<T>에 Future 트레이트를 직접 구현해 첫 poll에서 값을 반환하고, 완료 후 재poll은 panic하게 한다."
+theory = "Future 트레이트는 연관 타입 Output과 fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> 하나로 이루어진다. ReadyOnce<T>는 Option<T>에 값을 담아 두고 첫 poll에서 take해 Poll::Ready로 반환한다. 이미 값이 없으면 완료된 Future를 다시 poll한 것이므로 panic한다."
+apis = ["impl Future for ReadyOnce<T>", "Pin<&mut Self>", "Context<'_>", "Poll::Ready", "Option::take"]
+requirements = ["impl<T: Unpin> Future for ReadyOnce<T>를 구현하시오.", "첫 poll에서 value.take()의 값을 Poll::Ready로 반환하시오.", "값이 이미 소비된 뒤 다시 poll되면 panic하시오."]
+constraints = ["함수/타입 시그니처를 변경하지 마시오.", "unsafe를 사용하지 마시오."]
+manual_review = []
+tests = ["resolves_with_value", "works_with_non_copy_values", "panics_when_polled_again"]
+hints = ["Future의 poll은 Pin<&mut Self>와 Context를 받아 Poll<Output>을 반환한다. ReadyOnce는 Option<T>에서 값을 꺼내면 된다.", "T: Unpin이므로 Pin<&mut Self>에서 get_mut() 또는 DerefMut로 &mut Self를 얻을 수 있다. self.value.take()가 Some이면 Poll::Ready, None이면 panic!.", "1) match self.value.take() 2) Some(v) => Poll::Ready(v) 3) None => panic!(\"polled after completion\")."]
+
+[after_solution]
+learned = "Future 트레이트를 직접 구현해 poll의 입력(Pin, Context)과 출력(Poll<Output>)을 다루는 방법을 익혔다."
+why = "ReadyOnce는 첫 poll에서 Option::take로 값을 꺼내 Poll::Ready를 반환한다. take 이후 None이 남으므로 두 번째 poll에서는 panic한다. 값이 이동하므로 T가 Copy가 아니어도 된다."
+compiler = "T: Unpin이므로 Pin<&mut ReadyOnce<T>>에서 &mut Self를 안전하게 얻을 수 있다. Future 구현이 Output=T를 명시한다."
+runtime = "이 Future는 스스로 Pending을 반환하지 않으므로 Waker가 필요 없다. executor가 한 번 poll하면 즉시 완료된다. 완료된 Future를 다시 poll하는 것은 계약 위반이다."
+mistakes = ["완료 후 다시 poll해도 같은 값을 반환하게 만드는 경우(일회성 계약 위반)", "Poll::Pending을 반환하면서 Waker를 등록하지 않는 경우(영원히 완료되지 않음)", "Pin된 값을 함부로 move하려는 경우"]
+real_world = "tokio::sync::oneshot::Receiver, JoinHandle, ready future 등 대부분의 비동기 primitive가 내부에 이런 상태 기계를 가지고 있다. 직접 구현해 보면 Future가 마법이 아니라 평범한 상태 기계라는 감이 온다."
+
+[[docs]]
+title = "std::future::Future"
+url = "https://doc.rust-lang.org/std/future/trait.Future.html"
+
+[[docs]]
+title = "std::task::Poll"
+url = "https://doc.rust-lang.org/std/task/enum.Poll.html"
+
+[[docs]]
+title = "std::task::Context"
+url = "https://doc.rust-lang.org/std/task/struct.Context.html"
+
+[[docs]]
+title = "std::task::Waker"
+url = "https://doc.rust-lang.org/std/task/struct.Waker.html"
+
+[[docs]]
+title = "std::task::Wake"
+url = "https://doc.rust-lang.org/std/task/trait.Wake.html"
+
+[[docs]]
+title = "std::pin::Pin"
+url = "https://doc.rust-lang.org/std/pin/struct.Pin.html"
+
+[[docs]]
+title = "Asynchronous Programming in Rust - Executors and Wakers"
+url = "https://rust-lang.github.io/async-book/02_execution/02_future.html"

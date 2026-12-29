@@ -1,0 +1,41 @@
+id = "019"
+slug = "blocking_vs_async_sleep"
+title = "std::thread::sleep과 tokio::time::sleep 비교"
+chapter = "02"
+chapter_title = "Await and Concurrency"
+chapter_dir = "02_await_and_concurrency"
+difficulty = "Intermediate"
+kind = "Behavioral Experiment"
+time_minutes = 7
+objective = "std::thread::sleep은 실제 벽시계 시간을 소모하고, tokio::time::sleep은 가상 시간으로 제어된다는 차이를 관찰한다."
+theory = "std::thread::sleep은 현재 OS 스레드를 커널 수준에서 재운다. async 함수 안에서 호출해도 그 스레드에서 실행 중인 Tokio 워커(와 그 위의 모든 태스크)가 멈춘다. 반면 tokio::time::sleep은 타이머를 등록하고 Pending을 반환하므로 워커를 막지 않는다. paused 테스트에서 async_nap은 즉시(가상 시간만) 완료되지만 blocking_nap은 실제 시간을 소모한다."
+apis = ["std::thread::sleep", "tokio::time::sleep", "tokio::time::Instant"]
+requirements = ["blocking_nap(ms)은 std::thread::sleep으로 ms만큼 실제로 잠든 뒤 ms를 반환하시오.", "async_nap(ms)은 tokio::time::sleep으로 ms만큼 await한 뒤 ms를 반환하시오."]
+constraints = ["두 함수 시그니처를 변경하지 마시오."]
+manual_review = []
+tests = ["async_nap_uses_virtual_time", "blocking_nap_consumes_real_time", "zero_durations"]
+hints = ["blocking_nap은 OS 스레드를 재우는 표준 라이브러리 함수를 호출한다. async_nap은 Tokio 타이머를 await한다.", "std::thread::sleep(Duration::from_millis(ms))는 await가 아니다. tokio::time::sleep(Duration::from_millis(ms)).await는 Future다.", "1) blocking_nap: std::thread::sleep(...); ms 2) async_nap: tokio::time::sleep(...).await; ms."]
+
+[after_solution]
+learned = "std::thread::sleep은 OS 스레드를 블로킹하고 tokio::time::sleep은 Future를 반환해 워커를 막지 않는다는 차이를 가상/실제 시간으로 확인했다."
+why = "paused 런타임은 tokio 타이머만 가상으로 앞당긴다. async_nap의 타이머는 가상 시간 500ms에서 깨지만, std::thread::sleep은 커널이 실제로 25ms를 재워야 돌아온다."
+compiler = "둘 다 async fn 안에서 호출할 수 있어 컴파일러는 막지 않는다. 블로킹 여부는 타입이 아니라 런타임 의미론의 문제다."
+runtime = "std::thread::sleep은 Tokio 워커 스레드 전체를 멈춰 같은 워커의 다른 태스크와 타이머 처리를 지연시킨다. tokio::time::sleep은 타이머 큐에 등록하고 Pending을 반환한다."
+mistakes = ["async 함수 안에서 std::thread::sleep을 써도 괜찮다고 생각하는 경우", "테스트에서 실제 시간 sleep으로 동시성을 검증해 flaky 테스트를 만드는 경우", "블로킹 작업을 spawn_blocking 없이 워커에서 실행하는 경우"]
+real_world = "파일 I/O, DNS 조회, 레거시 동기 클라이언트 호출처럼 블로킹 작업은 tokio::task::spawn_blocking으로 격리해야 한다. 반대로 백오프/주기 대기는 tokio::time::sleep을 사용한다."
+
+[[docs]]
+title = "tokio::join!"
+url = "https://docs.rs/tokio/latest/tokio/macro.join.html"
+
+[[docs]]
+title = "tokio::try_join!"
+url = "https://docs.rs/tokio/latest/tokio/macro.try_join.html"
+
+[[docs]]
+title = "tokio::time::sleep"
+url = "https://docs.rs/tokio/latest/tokio/time/fn.sleep.html"
+
+[[docs]]
+title = "Tokio Tutorial - Spawning (join!)"
+url = "https://tokio.rs/tokio/tutorial/spawning"

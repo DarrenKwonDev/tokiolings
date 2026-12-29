@@ -1,0 +1,41 @@
+id = "031"
+slug = "tokio_main_macro"
+title = "#[tokio::main] 이해"
+chapter = "04"
+chapter_title = "Runtime and Scheduling"
+chapter_dir = "04_runtime_and_scheduling"
+difficulty = "Beginner"
+kind = "Implementation"
+time_minutes = 5
+objective = "#[tokio::main]이 붙은 async 함수가 동기 함수로 변환되어 런타임을 만들고 block_on한다는 것을 확인한다."
+theory = "#[tokio::main]은 async fn을 동기 fn으로 바꾸는 속성 매크로다. 매크로는 함수 본문을 런타임 생성 + block_on 호출로 감싼다. 그래서 호출자는 .await 없이 일반 함수처럼 호출한다. 기본값은 multi_thread 런타임이며, 'static이 아닌 인자를 받는 async main은 허용되지 않는다."
+apis = ["#[tokio::main]", "tokio::spawn", "block_on (macro-generated)"]
+requirements = ["#[tokio::main]이 붙은 exercise 함수 안에서 tokio::spawn으로 6 * 7을 계산하는 태스크를 만드시오.", "그 결과를 await해 반환하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오.", "#[tokio::main] 속성을 제거하지 마시오."]
+manual_review = ["tokio::spawn으로 태스크를 만들었는지 확인한다. 42를 바로 반환해도 동작 테스트는 통과한다."]
+tests = ["returns_spawned_value", "is_callable_from_sync_test", "works_from_multiple_os_threads"]
+hints = ["#[tokio::main]이 붙으면 함수는 겉으로 동기 함수처럼 보인다. 본문은 async이므로 tokio::spawn과 .await를 쓸 수 있다.", "let handle = tokio::spawn(async { 6 * 7 }); 그다음 handle.await의 Result에서 값을 꺼내 반환한다.", "1) handle = tokio::spawn(async { 6 * 7 }) 2) handle.await.expect(...) 반환."]
+
+[after_solution]
+learned = "#[tokio::main]이 async 함수를 동기 진입점으로 바꾸고 내부에서 런타임을 생성해 block_on한다는 것을 확인했다."
+why = "매크로가 확장되면 exercise()는 호출 시마다 새 런타임을 만들고 async 블록을 block_on한다. async 블록 안에서는 tokio::spawn으로 태스크를 만들고 await할 수 있다."
+compiler = "#[tokio::main]은 async fn에만 붙일 수 있고, 인자를 받는 async fn에는 붙일 수 없다. 매크로 확장 결과 호출자는 .await 없이 exercise()를 호출한다."
+runtime = "기본 매크로는 multi_thread 런타임을 만든다. 호출할 때마다 새 런타임이 생성되고, block_on이 반환되면 런타임이 종료된다."
+mistakes = ["#[tokio::main]이 붙은 함수를 다른 async 함수 안에서 .await하려는 경우(이미 동기 함수다)", "이미 런타임 안에서 #[tokio::main] 함수를 호출해 'Cannot start a runtime from within a runtime' panic을 내는 경우", "인자를 받는 async main을 만들려다 컴파일 오류를 내는 경우"]
+real_world = "main 진입점에서는 #[tokio::main]이 편리하다. 라이브러리나 테스트 헬퍼에서는 호출자의 런타임을 존중해야 하므로 매크로 대신 Runtime::new/Builder를 직접 쓰는 경우가 많다."
+
+[[docs]]
+title = "tokio::main"
+url = "https://docs.rs/tokio/latest/tokio/attr.main.html"
+
+[[docs]]
+title = "tokio::runtime::Builder"
+url = "https://docs.rs/tokio/latest/tokio/runtime/struct.Builder.html"
+
+[[docs]]
+title = "tokio::task::yield_now"
+url = "https://docs.rs/tokio/latest/tokio/task/fn.yield_now.html"
+
+[[docs]]
+title = "tokio::task::spawn_blocking"
+url = "https://docs.rs/tokio/latest/tokio/task/fn.spawn_blocking.html"

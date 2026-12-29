@@ -1,0 +1,53 @@
+id = "095"
+slug = "task_queue_wakeup"
+title = "Task Queue 및 Wake-up 실험"
+chapter = "12"
+chapter_title = "Future Internals"
+chapter_dir = "12_future_internals"
+difficulty = "Challenge"
+kind = "Mini Project"
+time_minutes = 25
+objective = "Waker가 호출된 태스크만 실행 큐에 넣는 wake 기반 task queue executor를 구현하고, busy polling과 poll 횟수로 구분한다."
+theory = "여러 Future를 구동하는 executor는 각 태스크에 고유 id와 Waker를 부여한다. 공유 스케줄러는 실행 큐(VecDeque<usize>)와 태스크별 scheduled 플래그(AtomicBool)를 가진다. TaskWaker::wake는 해당 태스크의 scheduled가 false일 때만 true로 바꾸고 큐에 id를 넣는다(중복 예약 방지). executor는 큐에서 id를 꺼낼 때 scheduled를 false로 되돌리고 Future를 poll한다. Ready면 결과를 저장하고, Pending이면 Future만 다시 저장하며 큐에 넣지 않는다. 다시 poll되려면 그 태스크의 Waker가 호출되어야 한다. 이 방식은 Pending인 태스크를 무조건 다시 큐에 넣는 busy polling과 달리 실제로 깨어난 태스크만 poll한다."
+apis = ["VecDeque<usize>", "Mutex<VecDeque<usize>>", "AtomicBool per task", "impl Wake", "Waker::from(Arc<TaskWaker>)", "Pin<Box<dyn Future<Output = u32>>>"]
+requirements = ["run_tasks(futures)는 입력 순서대로 결과 Vec<u32>를 반환하시오.", "각 태스크 id마다 TaskWaker를 만들고, wake 시 scheduled가 false일 때만 큐에 id를 push하시오.", "executor는 큐에서 id를 꺼낼 때 scheduled[id]를 false로 만들고 Future를 poll하시오.", "Ready면 results[id]에 저장하고, Pending이면 Future를 다시 저장하되 직접 큐에 넣지 마시오.", "큐가 비면 종료하고 모든 태스크의 결과를 반환하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오.", "unsafe를 사용하지 마시오.", "Pending일 때 무조건 재큐잉하지 마시오."]
+manual_review = ["Pending 처리에서 큐에 직접 push하지 않고 Waker 호출에만 재스케줄을 맡기는지 확인한다. poll 횟수 테스트가 busy polling을 검출한다."]
+tests = ["runs_ready_tasks_in_order", "wakes_reschedule_yielding_tasks", "does_not_repoll_without_wake"]
+hints = ["스케줄러는 실행 큐 VecDeque<usize>와 태스크별 scheduled: Vec<AtomicBool>을 가진다. TaskWaker는 id와 Arc<Scheduler>를 들고, wake 시 scheduled가 false일 때만 true로 바꾸고 큐에 push한다.", "executor는 큐에서 id를 꺼낼 때 scheduled[id]=false로 만들고, tasks[id].take()로 Future를 꺼내 poll한다. Ready면 results[id]에 저장하고, Pending이면 Future를 다시 tasks[id]에 넣기만 하고 큐에는 넣지 않는다.", "1) Scheduler { queue: 초기 0..n, scheduled: [true; n] } 2) 각 id마다 TaskWaker Arc로 Waker 생성 3) loop: pop id → scheduled=false → take future → poll 4) Ready: results[id]=Some(v) / Pending: tasks[id]=Some(future) 5) 큐가 비면 results 반환."]
+
+[after_solution]
+learned = "wake 기반 task queue executor가 Waker와 scheduled 플래그로 깨어난 태스크만 정확히 한 번 재스케줄하며, Pending을 무조건 재큐잉하는 busy polling과 근본적으로 다르다는 것을 poll 횟수로 확인했다."
+why = "WaiterFuture F는 첫 poll에서 Pending이 되고 아무도 자기 waker를 호출하지 않으므로 큐에 다시 들어가지 않는다. ReleaserFuture G만 스스로를 두 번 깨워 진행하다가, 두 번째 poll에서 released=true로 만들고 F의 저장된 Waker를 호출한다. 그제서야 F가 큐에 들어가 두 번째 poll에서 Ready(100)가 된다. 그래서 F의 poll 횟수는 정확히 2다. busy polling executor는 F를 매 순회 다시 poll해 횟수가 2를 초과한다."
+compiler = "scheduled: Vec<AtomicBool>과 Mutex<VecDeque<usize>>를 가진 Scheduler는 Sync이므로 Arc로 공유할 수 있다. Waker::from(Arc<TaskWaker>)는 TaskWaker: Wake + Send + Sync일 때 사용 가능하다. Future를 tasks[id].take()로 잠시 꺼내 poll하므로 poll 중 자기 자신을 다시 빌리는 문제를 피한다."
+runtime = "wake_by_ref는 현재 poll 중인 태스크를 큐 뒤에 다시 넣는다. scheduled 플래그 덕분에 같은 wake가 여러 번 와도 큐에는 한 번만 들어간다. 실행 큐가 비면 더 이상 poll할 태스크가 없다는 뜻이며, 이는 모든 태스크가 완료되었거나 누군가 wake를 잊었다는 의미다."
+mistakes = ["Pending일 때 큐에 직접 push해 busy polling을 하는 경우", "wake 시 scheduled 플래그를 확인하지 않아 완료된 태스크가 중복 poll되어 panic하는 경우", "큐에서 꺼낼 때 scheduled를 false로 되돌리지 않아 poll 중 발생한 self-wake가 무시되는 경우", "Waker::from에 매번 새 TaskWaker를 만들어 동일성/중복 예약 문제를 일으키는 경우"]
+real_world = "Tokio의 멀티스레드 스케줄러도 각 태스크에 Waker를 두고, 깨어난 태스크를 로컬/글로벌 실행 큐에 넣는 같은 원리로 동작한다. 여기에 work stealing, LIFO slot, cooperative budget, 타이머/I/O 드라이버가 추가될 뿐이다. 이 문제를 이해하면 '왜 await 없이 도는 루프가 다른 태스크를 굶기는가', '왜 Pending인데 wake가 없으면 멈추는가'를 근본적으로 설명할 수 있다."
+
+[[docs]]
+title = "std::future::Future"
+url = "https://doc.rust-lang.org/std/future/trait.Future.html"
+
+[[docs]]
+title = "std::task::Poll"
+url = "https://doc.rust-lang.org/std/task/enum.Poll.html"
+
+[[docs]]
+title = "std::task::Context"
+url = "https://doc.rust-lang.org/std/task/struct.Context.html"
+
+[[docs]]
+title = "std::task::Waker"
+url = "https://doc.rust-lang.org/std/task/struct.Waker.html"
+
+[[docs]]
+title = "std::task::Wake"
+url = "https://doc.rust-lang.org/std/task/trait.Wake.html"
+
+[[docs]]
+title = "std::pin::Pin"
+url = "https://doc.rust-lang.org/std/pin/struct.Pin.html"
+
+[[docs]]
+title = "Asynchronous Programming in Rust - Executors and Wakers"
+url = "https://rust-lang.github.io/async-book/02_execution/02_future.html"

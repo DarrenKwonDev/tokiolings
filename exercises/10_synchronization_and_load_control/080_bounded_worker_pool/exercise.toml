@@ -1,0 +1,37 @@
+id = "080"
+slug = "bounded_worker_pool"
+title = "Bounded Worker Pool"
+chapter = "10"
+chapter_title = "Synchronization and Load Control"
+chapter_dir = "10_synchronization_and_load_control"
+difficulty = "Advanced"
+kind = "Mini Project"
+time_minutes = 15
+objective = "bounded job queue와 고정 worker pool을 구성해 모든 작업을 입력 순서대로 처리한다."
+theory = "Worker pool은 job queue에서 작업을 꺼내 처리하는 고정 개수의 워커 태스크다. Receiver는 Clone이 아니므로 Arc<tokio::sync::Mutex<Receiver>>로 공유하거나 별도 dispatcher를 둔다. 여기서는 각 워커가 lock을 잡고 job을 하나 recv한 뒤 lock을 풀고 처리한다. main은 job channel이 가득 차면 send().await로 기다리며(backpressure), 결과는 별도 채널로 모은다. 결과 완료 순서는 워커 스케줄링에 따라 달라지므로 작업 index로 정렬해 입력 순서를 복원한다."
+apis = ["mpsc::channel(capacity)", "Arc<tokio::sync::Mutex<Receiver>>", "mpsc::unbounded_channel (results)", "worker pool", "sort_by_key"]
+requirements = ["workers가 0이면 1로, capacity가 0이면 1로 간주하시오.", "capacity인 job 채널과 결과 채널을 만드시오.", "workers개의 워커 태스크가 job을 받아 v*3을 계산해 결과 채널로 (index, 결과)를 보내게 하시오.", "main은 jobs를 index와 함께 모두 전송한 뒤 Sender를 drop하고, 모든 워커가 끝날 때까지 기다리시오.", "결과를 index 순서로 정렬해 값만 Vec<u64>로 반환하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오.", "job 채널은 capacity로 제한된 mpsc::channel을 사용하시오."]
+manual_review = ["워커들이 같은 Receiver를 공유하며 각자 job을 받아 처리하고, 모든 워커 완료 후 결과를 index로 정렬하는지 확인한다."]
+tests = ["processes_all_jobs_in_order", "empty_jobs", "works_with_capacity_one", "zero_workers_uses_one"]
+hints = ["Receiver는 Clone이 아니므로 Arc<tokio::sync::Mutex<Receiver>>로 감싸 워커들이 공유한다. 각 워커는 lock을 잡고 recv().await한 뒤 lock을 풀고 계산한다.", "결과는 별도 unbounded_channel로 (index, value*3)을 보낸다. main은 job_tx로 jobs를 모두 보내고 drop한 뒤 워커들을 await하고, 결과를 index로 정렬한다. 워커 루프는 recv가 None을 반환할 때까지 반복해야 한다.", "1) job channel(cap), shared rx Arc<Mutex>, result channel 2) workers번 spawn: loop { lock → recv → unlock; None이면 break; result.send((idx, v*3)) } 3) jobs index와 함께 send 후 drop(job_tx) 4) 워커 await 5) 결과 수집 → index 정렬 → 값만 반환."]
+
+[after_solution]
+learned = "bounded job queue + 공유 Receiver + 고정 워커 + 결과 index 정렬로 backpressure와 결정적 출력을 함께 갖는 worker pool을 구현했다."
+why = "워커들은 lock을 잡고 job을 하나씩 꺼내며, main은 capacity가 가득 차면 send에서 기다린다. 모든 job이 처리되고 job_tx가 drop되면 워커들의 recv가 None을 받아 루프를 끝낸다. 완료 순서는 워커 스케줄링에 따라 달라질 수 있지만 index로 정렬하므로 출력은 입력 순서와 같다."
+compiler = "shared_job_rx는 Arc<tokio::sync::Mutex<Receiver<...>>>이므로 여러 태스크가 공유할 수 있다. std::sync::Mutex를 쓰면 recv().await 동안 guard를 들고 있어 Future가 Send가 아니게 된다."
+runtime = "워커가 recv에서 기다리는 동안 lock을 잡고 있으므로 다른 워커는 lock에서 기다린다. 작업 처리 중에는 lock을 놓아 다른 워커가 다음 job을 꺼낼 수 있다. capacity=1이어도 main과 워커가 번갈아 진행해 deadlock이 없다."
+mistakes = ["워커 루프에서 None을 받은 뒤 break하지 않아 무한 루프를 도는 경우", "lock을 잡은 채로 작업 계산을 해 직렬화되는 경우", "결과를 index로 정렬하지 않아 완료 순서에 의존하는 경우", "job_tx를 drop하지 않아 워커가 끝나지 않는 경우"]
+real_world = "주문 처리 워커, 이메일 발송 워커, 이미지 변환 풀 등에서 사용하는 기본 구조다. 더 높은 처리량이 필요하면 크로스빔 채널이나 work-stealing 큐를 사용하지만, 이 패턴은 Tokio 표준 라이브러리만으로 충분히 견고하다."
+
+[[docs]]
+title = "tokio::sync::Semaphore"
+url = "https://docs.rs/tokio/latest/tokio/sync/struct.Semaphore.html"
+
+[[docs]]
+title = "tokio::sync::Barrier"
+url = "https://docs.rs/tokio/latest/tokio/sync/struct.Barrier.html"
+
+[[docs]]
+title = "tokio::sync::Notify"
+url = "https://docs.rs/tokio/latest/tokio/sync/struct.Notify.html"

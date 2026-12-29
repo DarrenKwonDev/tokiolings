@@ -1,0 +1,45 @@
+id = "074"
+slug = "cancellation_token"
+title = "CancellationToken"
+chapter = "09"
+chapter_title = "Select and Cancellation"
+chapter_dir = "09_select_and_cancellation"
+difficulty = "Intermediate"
+kind = "Implementation"
+time_minutes = 9
+objective = "CancellationToken을 확인하며 작업을 반복하는 워커를 구현하고, 취소 시 협력적으로 루프를 빠져나오게 한다."
+theory = "CancellationToken은 복제 가능한 취소 신호다. token.cancel()을 호출하면 모든 clone이 취소됨을 관찰하고, token.cancelled().await는 취소될 때까지 기다리는 Future다. 여기서는 워커가 루프를 돌며 작업을 하나씩 처리하고 yield_now로 다른 태스크에 기회를 준다. main이 cancel()을 호출하면 워커는 다음 반복에서 is_cancelled()를 보고 루프를 빠져나와 \"stopped\" 이벤트를 기록하고 처리한 작업 수를 반환한다."
+apis = ["tokio_util::sync::CancellationToken", "CancellationToken::is_cancelled", "CancellationToken::cancel", "CancellationToken::clone"]
+requirements = ["run_until_cancelled는 token.is_cancelled()가 true가 될 때까지 작업 수를 1씩 증가시키며 yield_now().await를 호출하시오.", "루프를 빠져나오면 events에 \"stopped\"를 push하시오.", "처리한 작업 수를 반환하시오.", "이미 취소된 token이면 작업을 0개 처리하고 바로 \"stopped\"를 기록하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오."]
+manual_review = ["워커 루프가 token.is_cancelled()를 매 반복 확인하고 yield_now로 협력적으로 양보하는지 확인한다."]
+tests = ["stops_after_cancel", "already_cancelled_runs_zero_jobs", "records_stopped_event"]
+hints = ["워커는 매 반복 시작에서 token.is_cancelled()를 확인한다. 아직 취소되지 않았으면 작업 수를 늘리고 yield_now().await로 main에게 기회를 준다.", "loop { if token.is_cancelled() { break; } jobs_done += 1; tokio::task::yield_now().await; } 루프 후 events.lock().unwrap().push(\"stopped\".to_string()); jobs_done 반환.", "1) jobs_done = 0 2) loop: is_cancelled 확인 → 증가 → yield 3) \"stopped\" push 4) jobs_done 반환."]
+
+[after_solution]
+learned = "CancellationToken이 clone 간에 공유되는 취소 신호이며, 워커가 협력적으로 확인·양보해 취소에 반응한다는 것을 익혔다."
+why = "spawn된 워커가 한 번 실행되어 jobs_done=1로 만들고 yield하면 main이 깨어나 cancel한다. 워커가 다시 poll될 때 is_cancelled()가 true여서 루프를 빠져나오고 \"stopped\"를 기록한 뒤 1을 반환한다. 이미 취소된 token이면 첫 확인에서 바로 빠져나와 0을 반환한다."
+compiler = "CancellationToken은 Clone이므로 token.clone()을 태스크로 보낼 수 있다. token을 소유한 태스크와 main이 같은 취소 상태를 공유한다."
+runtime = "cancel()은 즉시 상태를 true로 바꾸고 cancelled().await로 기다리는 모든 태스크를 깨운다. 워커가 is_cancelled()를 확인하지 않으면 취소되지 않으므로 협력적 확인이 필요하다."
+mistakes = ["is_cancelled()를 확인하지 않아 취소 신호를 무시하는 경우", "cancel()을 호출한 태스크만 종료된다고 생각하는 경우(모든 clone이 영향받음)", "긴 CPU 루프에서 yield나 확인 없이 돌아 취소 반응이 늦어지는 경우"]
+real_world = "여러 워커 태스크, 시세 수신 루프, 재연결 루프에 종료 신호를 전파할 때 CancellationToken이 표준이다. child_token()을 사용하면 하위 작업 그룹만 선택적으로 취소할 수도 있다."
+
+[[docs]]
+title = "tokio::select!"
+url = "https://docs.rs/tokio/latest/tokio/macro.select.html"
+
+[[docs]]
+title = "tokio::time::timeout"
+url = "https://docs.rs/tokio/latest/tokio/time/fn.timeout.html"
+
+[[docs]]
+title = "Tokio Tutorial - Select"
+url = "https://tokio.rs/tokio/tutorial/select"
+
+[[docs]]
+title = "Tokio Tutorial - Graceful Shutdown"
+url = "https://tokio.rs/tokio/tutorial/graceful-shutdown"
+
+[[docs]]
+title = "tokio_util::sync::CancellationToken"
+url = "https://docs.rs/tokio-util/latest/tokio_util/sync/struct.CancellationToken.html"

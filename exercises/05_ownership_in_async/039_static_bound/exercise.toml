@@ -1,0 +1,41 @@
+id = "039"
+slug = "static_bound"
+title = "'static bound"
+chapter = "05"
+chapter_title = "Ownership in Async Rust"
+chapter_dir = "05_ownership_in_async"
+difficulty = "Intermediate"
+kind = "Compile Fix"
+time_minutes = 7
+objective = "빌린 &str을 tokio::spawn에 넘길 때 발생하는 'static 오류를 소유권 확보로 해결한다."
+theory = "tokio::spawn은 Future: 'static을 요구한다. &str은 호출자의 String을 빌린 참조이므로 함수가 반환된 뒤에는 유효하지 않을 수 있다. spawn할 Future 안에서 사용하려면 to_owned()/to_string()으로 소유한 String을 먼저 만들고, async move 블록으로 그 소유권을 넘겨야 한다. 함수는 JoinHandle<String>을 즉시 반환하므로 호출자는 원본 String을 곧바로 drop할 수 있다."
+apis = ["tokio::spawn", "'static bound", "str::to_owned", "JoinHandle<String>"]
+requirements = ["컴파일 오류를 수정하시오.", "함수가 반환된 뒤 원본 &str의 소유자가 drop되어도 태스크가 정상 완료되어야 하시오.", "태스크는 호출 시점의 문자열 값을 그대로 반환해야 하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오."]
+manual_review = []
+tests = ["outlives_the_borrow", "captures_value_at_call_time", "handles_unicode"]
+hints = ["tokio::spawn에 넘기는 Future는 'static이어야 한다. &str은 호출자의 String을 빌리므로 그 요구를 만족하지 못한다.", "spawn 전에 text.to_owned()로 소유한 String을 만들고, async move 블록으로 그 String을 Future 안으로 옮긴다.", "1) let owned = text.to_owned(); 2) tokio::spawn(async move { owned }) 반환."]
+
+[after_solution]
+learned = "'static 제약은 Future가 호출자의 지역 데이터보다 오래 살 수 있기 때문에 필요하며, 빌린 데이터는 소유 데이터로 바꾼 뒤 move해야 한다는 것을 익혔다."
+why = "to_owned()가 호출 시점의 문자열을 복사해 독립적인 String을 만들고, async move가 그 소유권을 태스크로 넘긴다. 따라서 원본 &str의 소유자가 drop된 뒤에도 태스크는 자신의 String을 반환할 수 있다."
+compiler = "초기 코드는 E0521(borrowed data escapes outside of function) 또는 'static 관련 오류를 낸다. owned String은 move로 넘기면 Future가 'static이 되어 컴파일된다. 문자열을 빌린 채 spawn하면 어떤 식으로도 컴파일되지 않는다."
+runtime = "태스크는 호출자와 독립적으로 스케줄된다. 호출자가 원본 String을 drop하거나 변경해도 태스크가 가진 복사본에는 영향이 없다."
+mistakes = ["to_owned()를 하지 않고 &str을 그대로 spawn 블록에 캡처하는 경우", "to_owned()를 블록 안에서 호출하려는 경우(이미 빌린 참조를 캡처하므로 소용없다)", "to_string()/to_owned()를 지나치게 많이 호출해 불필요한 할당을 만드는 경우"]
+real_world = "요청 핸들러에서 받은 &str 경로를 백그라운드 로깅/전송 태스크로 넘길 때 반드시 소유권을 확보해야 한다. 이때 Arc<str>이나 Bytes를 쓰면 복사 비용을 줄일 수 있다."
+
+[[docs]]
+title = "Tokio Tutorial - Spawning: 'static and Send"
+url = "https://tokio.rs/tokio/tutorial/spawning"
+
+[[docs]]
+title = "tokio::task::LocalSet"
+url = "https://docs.rs/tokio/latest/tokio/task/struct.LocalSet.html"
+
+[[docs]]
+title = "tokio::task::spawn_local"
+url = "https://docs.rs/tokio/latest/tokio/task/fn.spawn_local.html"
+
+[[docs]]
+title = "std::rc::Rc"
+url = "https://doc.rust-lang.org/std/rc/struct.Rc.html"

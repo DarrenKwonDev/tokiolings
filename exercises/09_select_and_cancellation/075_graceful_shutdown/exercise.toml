@@ -1,0 +1,45 @@
+id = "075"
+slug = "graceful_shutdown"
+title = "Graceful Shutdown"
+chapter = "09"
+chapter_title = "Select and Cancellation"
+chapter_dir = "09_select_and_cancellation"
+difficulty = "Advanced"
+kind = "Mini Project"
+time_minutes = 15
+objective = "취소 신호가 이미 와 있어도 큐에 들어온 작업을 모두 drain한 뒤 종료하는 워커 풀을 구현한다."
+theory = "Graceful shutdown의 핵심은 '새 작업은 거부하되 이미 접수된 작업은 버리지 않는다'이다. 여기서는 모든 작업을 capacity가 total_jobs인 bounded channel에 미리 넣고 Sender를 drop한다(더 이상 새 작업 없음). CancellationToken을 미리 cancel한 상태에서 워커들을 spawn한다. 워커는 select! biased로 recv를 우선시해, 큐에 작업이 남아 있으면 취소 신호보다 recv를 먼저 처리한다. 큐가 비고 채널이 닫혀 recv가 None을 반환하면 종료한다. 만약 워커가 루프 시작에서 is_cancelled()만 보고 바로 빠져나오면 큐의 작업을 잃는다."
+apis = ["mpsc::channel", "CancellationToken", "tokio::select! biased", "Arc<tokio::sync::Mutex<Receiver>>", "graceful drain"]
+requirements = ["capacity가 total_jobs.max(1)인 채널을 만들고 0..total_jobs를 모두 try_send한 뒤 Sender를 drop하시오.", "workers가 0이면 1로 간주하시오.", "CancellationToken을 만든 뒤 미리 cancel()하시오.", "각 워커는 Arc<Mutex<Receiver>>에서 작업을 꺼내 제곱을 계산하되, 취소 신호가 와 있어도 큐에 남은 작업을 모두 처리한 뒤 종료하시오.", "모든 워커 결과를 합쳐 오름차순으로 정렬해 반환하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오.", "채널에 넣은 작업을 버리지 마시오."]
+manual_review = ["워커가 취소 신호를 이유로 큐에 남은 작업을 버리지 않고 drain하는지 확인한다."]
+tests = ["drains_queued_jobs_after_cancel", "zero_jobs", "many_jobs_with_several_workers"]
+hints = ["모든 작업을 capacity total_jobs인 채널에 미리 넣고 Sender를 drop한다. 취소 신호가 이미 와 있어도 워커가 큐를 비울 때까지 recv를 우선 처리해야 한다.", "Receiver를 Arc<tokio::sync::Mutex<_>>로 감싸 워커들이 공유한다. 각 워커는 lock을 잡고 select! { biased; job = rx.recv() => ..., _ = token.cancelled() => { try_recv로 남은 것 drain 후 break } }를 반복한다.", "1) capacity=total_jobs.max(1) 채널에 0..total_jobs try_send 후 drop(tx) 2) rx를 Arc<Mutex>로 공유 3) token을 cancel 4) workers만큼 spawn, biased select에서 recv 우선 / 취소 시 try_recv drain 5) 결과 합쳐 정렬."]
+
+[after_solution]
+learned = "Graceful shutdown은 새 작업을 닫고(Sender drop) 이미 접수된 작업을 drain한 뒤 종료하는 것이며, 취소 신호는 대기 중인 recv를 깨우는 용도로만 사용해야 큐의 작업을 잃지 않는다는 것을 익혔다."
+why = "채널에 작업이 남아 있으면 recv branch가 즉시 준비되어 biased select에서 항상 선택된다. 큐가 비면 recv가 Pending이 되고, 이미 취소된 token의 cancelled()가 즉시 완료되어 try_recv로 경합적으로 남은 작업을 확인한 뒤 종료한다. 채널이 닫혀 있으면 recv가 None을 반환해 역시 종료한다. 모든 작업이 정확히 한 번 처리되어 제곱 목록이 나온다."
+compiler = "Receiver는 Clone이 아니므로 Arc<tokio::sync::Mutex<Receiver>>로 공유한다. 이 Mutex guard는 await 너머로 유지되므로 tokio::sync::Mutex여야 한다. select! branch 안에서 rx_guard를 drop한 뒤 다음 반복에서 다시 lock을 잡는다."
+runtime = "여러 워커가 Mutex를 통해 Receiver를 직렬화해 꺼내지만, 작업 계산은 lock 밖에서 이루어진다. 실제 고성능 워커 풀에서는 작업을 먼저 꺼내 lock을 바로 풀거나 work-stealing 큐를 사용한다."
+mistakes = ["취소 신호를 받자마자 break해 큐에 남은 작업을 버리는 경우", "Sender를 drop하지 않아 recv가 Pending으로 남고 취소 후에도 종료되지 않는 경우", "std::sync::Mutex로 Receiver를 감싸 guard를 await 너머로 들고 가 Send 오류를 내는 경우"]
+real_world = "거래 시스템을 안전하게 내릴 때는 새 주문 접수를 중단하고, 이미 OMS/매칭 엔진에 들어간 주문과 체결 처리를 모두 끝낸 뒤 종료해야 한다. Chapter 13의 최종 프로젝트에서 이 graceful shutdown 패턴을 전체 파이프라인에 적용한다."
+
+[[docs]]
+title = "tokio::select!"
+url = "https://docs.rs/tokio/latest/tokio/macro.select.html"
+
+[[docs]]
+title = "tokio::time::timeout"
+url = "https://docs.rs/tokio/latest/tokio/time/fn.timeout.html"
+
+[[docs]]
+title = "Tokio Tutorial - Select"
+url = "https://tokio.rs/tokio/tutorial/select"
+
+[[docs]]
+title = "Tokio Tutorial - Graceful Shutdown"
+url = "https://tokio.rs/tokio/tutorial/graceful-shutdown"
+
+[[docs]]
+title = "tokio_util::sync::CancellationToken"
+url = "https://docs.rs/tokio-util/latest/tokio_util/sync/struct.CancellationToken.html"

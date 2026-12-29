@@ -1,0 +1,41 @@
+id = "021"
+slug = "try_join_macro"
+title = "tokio::try_join!"
+chapter = "02"
+chapter_title = "Await and Concurrency"
+chapter_dir = "02_await_and_concurrency"
+difficulty = "Intermediate"
+kind = "Implementation"
+time_minutes = 7
+objective = "try_join!으로 Result Future들을 동시에 실행하고, 첫 오류가 나면 나머지가 취소되어 빨리 반환됨을 확인한다."
+theory = "`tokio::try_join!`은 모든 Future가 Ok이면 Ok 튜플을, 하나라도 Err이면 즉시 그 Err를 반환한다. 이때 아직 완료되지 않은 다른 Future들은 drop되어 취소된다. Result를 반환하는 비동기 호출 여러 개를 동시에 실행할 때 표준 도구다."
+apis = ["tokio::try_join!", "Result", "Future cancellation by drop"]
+requirements = ["delayed(a_ms, a)와 delayed(b_ms, b)를 try_join!으로 동시에 실행하시오.", "성공하면 Ok((a값, b값)), 실패하면 첫 Err를 반환하되, 경과한 가상 시간 ms와 함께 반환하시오.", "두 호출이 모두 성공하면 더 오래 걸리는 쪽 시간만 경과해야 하시오."]
+constraints = ["함수 시그니처와 delayed 함수를 변경하지 마시오."]
+manual_review = []
+tests = ["both_ok_waits_for_slower", "first_error_short_circuits", "second_error_short_circuits", "earliest_error_wins"]
+hints = ["두 Future가 모두 Ok일 때만 Ok 튜플을 만들고, Err가 나오면 즉시 반환하는 조합기가 필요하다.", "tokio::try_join!(delayed(a_ms, a), delayed(b_ms, b))를 사용한다. 반환된 Result와 start.elapsed()를 함께 돌려준다.", "1) start = Instant::now() 2) let result = tokio::try_join!(...); 3) (result, start.elapsed().as_millis() as u64) 반환."]
+
+[after_solution]
+learned = "try_join!은 Result Future들을 동시에 진행시키고 첫 Err에서 나머지를 취소해 조기 반환한다는 것을 확인했다."
+why = "try_join!은 매 poll마다 각 Future를 poll한다. 어느 하나가 Ready(Err(e))를 내면 즉시 Err(e)를 반환하고 나머지 Future는 스코프 종료와 함께 drop되어 타이머가 취소된다. 모두 Ok이면 가장 늦게 끝난 Future의 완료 시점에 반환한다."
+compiler = "모든 Future의 Output이 Result<T, E>이고 E 타입이 같아야 한다. 반환 타입은 Result<(T1, T2), E>로 추론된다."
+runtime = "나머지 Future를 취소하는 별도 메커니즘은 필요 없다. Future를 drop하면 등록된 타이머와 상태가 정리된다. 그래서 try_join!은 취소 안전한 조합기다."
+mistakes = ["try_join! 대신 join!을 쓰고 Result를 나중에 조합해 에러가 있어도 느린 쪽을 끝까지 기다리는 경우", "서로 다른 에러 타입을 변환하지 않아 컴파일이 안 되는 경우", "조기 반환 시간을 측정하지 않고 항상 max 시간이 걸린다고 생각하는 경우"]
+real_world = "여러 거래소/서비스의 시세를 동시에 조회하고 하나라도 실패하면 주문을 중단할 때 try_join!이 정확히 맞는 도구다. 남은 요청이 취소되어 불필요한 대기와 비용을 줄인다."
+
+[[docs]]
+title = "tokio::join!"
+url = "https://docs.rs/tokio/latest/tokio/macro.join.html"
+
+[[docs]]
+title = "tokio::try_join!"
+url = "https://docs.rs/tokio/latest/tokio/macro.try_join.html"
+
+[[docs]]
+title = "tokio::time::sleep"
+url = "https://docs.rs/tokio/latest/tokio/time/fn.sleep.html"
+
+[[docs]]
+title = "Tokio Tutorial - Spawning (join!)"
+url = "https://tokio.rs/tokio/tutorial/spawning"

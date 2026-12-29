@@ -1,0 +1,19 @@
+[package]
+name = "tokio-exercises-063"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+name = "exercise"
+path = "src/lib.rs"
+
+[[test]]
+name = "grade"
+path = "../../../templates/tests/063_manager_task.rs"
+
+[dependencies]
+tokio.workspace = true
+tokio-util.workspace = true
+bytes.workspace = true

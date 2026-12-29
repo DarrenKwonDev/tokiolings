@@ -1,0 +1,41 @@
+id = "036"
+slug = "spawn_blocking"
+title = "spawn_blocking"
+chapter = "04"
+chapter_title = "Runtime and Scheduling"
+chapter_dir = "04_runtime_and_scheduling"
+difficulty = "Intermediate"
+kind = "Implementation"
+time_minutes = 8
+objective = "CPU를 오래 쓰는 체크섬 계산을 spawn_blocking으로 전용 블로킹 스레드에 위임하고 스레드 ID를 관찰한다."
+theory = "tokio::task::spawn_blocking은 블로킹/CPU-bound 클로저를 Tokio의 blocking thread pool에서 실행한다. async 런타임 워커를 점유하지 않으므로 다른 I/O 태스크와 타이머가 계속 진행된다. 반환값은 JoinHandle이며 .await로 Result를 받는다. 클로저는 'static + Send여야 한다. 여기서는 FNV-1a 64비트 체크섬을 blocking 스레드에서 계산하고, 호출자와 blocking 스레드의 ThreadId를 함께 반환한다."
+apis = ["tokio::task::spawn_blocking", "std::thread::current().id()", "JoinHandle::await"]
+requirements = ["fnv1a(&data) 계산을 spawn_blocking 클로저 안에서 수행하시오.", "blocking 스레드 안에서 계산한 체크섬과 그 스레드의 ThreadId, 호출자 ThreadId를 (checksum, blocking_thread, caller_thread)로 반환하시오."]
+constraints = ["함수 시그니처와 fnv1a 함수를 변경하지 마시오.", "계산을 async 태스크 안에서 직접 수행하지 마시오."]
+manual_review = []
+tests = ["known_checksums", "runs_on_blocking_thread", "empty_and_binary_data"]
+hints = ["CPU 계산은 async 블록 안에 두면 워커 스레드를 막는다. tokio::task::spawn_blocking에 move 클로저를 넘겨 blocking thread pool에서 실행한다.", "let caller = std::thread::current().id(); 를 먼저 기록하고 spawn_blocking(move || (fnv1a(&data), std::thread::current().id())).await로 체크섬과 스레드 ID를 받는다.", "1) caller 기록 2) spawn_blocking(move || { let c = fnv1a(&data); (c, current().id()) }).await 3) (checksum, blocking_thread, caller) 반환."]
+
+[after_solution]
+learned = "spawn_blocking이 블로킹/CPU 작업을 전용 스레드 풀로 옮겨 async 워커를 보호하고, 결과를 JoinHandle로 받는다는 것을 익혔다."
+why = "spawn_blocking 클로저는 런타임 워커가 아닌 blocking thread pool의 스레드에서 실행되므로 ThreadId가 호출자와 다르다. data와 fnv1a는 move/참조로 안전하게 전달되고, await가 완료되면 체크섬과 스레드 ID가 돌아온다."
+compiler = "클로저는 FnOnce() -> T + Send + 'static이어야 한다. data: Vec<u8>을 move로 넘기고 반환 타입은 (u64, ThreadId)로 추론된다."
+runtime = "Tokio는 필요할 때 blocking 스레드를 만들고 유휴 상태가 되면 재사용한다. blocking 스레드는 워커 풀과 분리되어 있어 다른 async 태스크가 계속 실행될 수 있다."
+mistakes = ["계산을 그냥 async 블록 안에 두어 워커를 막는 경우", "spawn_blocking을 I/O 대기용으로 남용하는 경우(비동기 I/O는 tokio::fs/net을 사용)", "blocking 클로저 안에서 다시 Tokio 핸들의 block_on을 호출하는 경우"]
+real_world = "비동기 서버에서 해시/서명/압축/이미지 처리/레거시 동기 DB 드라이버 호출을 실행할 때 표준 해법이다. 대량의 데이터 병렬 CPU 작업이라면 Rayon으로 별도 풀을 구성하는 편이 낫다."
+
+[[docs]]
+title = "tokio::main"
+url = "https://docs.rs/tokio/latest/tokio/attr.main.html"
+
+[[docs]]
+title = "tokio::runtime::Builder"
+url = "https://docs.rs/tokio/latest/tokio/runtime/struct.Builder.html"
+
+[[docs]]
+title = "tokio::task::yield_now"
+url = "https://docs.rs/tokio/latest/tokio/task/fn.yield_now.html"
+
+[[docs]]
+title = "tokio::task::spawn_blocking"
+url = "https://docs.rs/tokio/latest/tokio/task/fn.spawn_blocking.html"

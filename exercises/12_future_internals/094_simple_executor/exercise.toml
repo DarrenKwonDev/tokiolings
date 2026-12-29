@@ -1,0 +1,53 @@
+id = "094"
+slug = "simple_executor"
+title = "간단한 Executor"
+chapter = "12"
+chapter_title = "Future Internals"
+chapter_dir = "12_future_internals"
+difficulty = "Advanced"
+kind = "Mini Project"
+time_minutes = 18
+objective = "std::thread::park/unpark와 Wake 기반 Waker로 Future를 완료까지 구동하는 안전한 block_on executor를 구현한다."
+theory = "executor의 핵심 루프는 poll → Ready면 반환, Pending이면 잠들기 → Waker가 깨우면 다시 poll이다. std::task::Wake를 구현한 ThreadWaker는 현재 스레드 핸들과 AtomicBool을 들고, wake()에서 플래그를 true로 만들고 thread.unpark()를 호출한다. block_on은 Future를 Box::pin으로 고정하고 Context를 만들어 poll한다. Pending이면 '플래그를 false로 바꾸는 데 성공할 때까지' thread::park()로 잠든다. 이 순서가 중요하다: Pending 반환과 park 사이에 wake가 와도 플래그가 true이므로 잠들지 않고 즉시 다시 poll한다."
+apis = ["std::task::Wake", "Waker::from(Arc<W>)", "Context::from_waker", "thread::park", "thread::unpark", "Box::pin"]
+requirements = ["block_on_simple<F: Future>(future: F) -> F::Output을 구현하시오.", "ThreadWaker가 wake 시 AtomicBool을 true로 만들고 thread.unpark()를 호출하게 하시오.", "poll이 Pending이면 플래그가 false인 동안 thread::park()로 대기하되, wake가 이미 왔으면 park하지 않으시오.", "Ready(value)이면 값을 반환하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오.", "unsafe를 사용하지 마시오.", "바쁜 루프(busy loop)로 Pending을 폴링하지 마시오."]
+manual_review = []
+tests = ["ready_future_returns_immediately", "parks_until_thread_waker_fires", "handles_multiple_wake_rounds"]
+hints = ["Waker는 std::task::Wake를 구현한 타입의 Arc로 만들 수 있다. 그 타입이 현재 thread::Thread 핸들과 AtomicBool을 들고 wake 시 플래그를 세우고 unpark하게 하자.", "block_on 루프: future를 Box::pin하고 Context::from_waker로 poll한다. Ready면 반환, Pending이면 while !notified.swap(false, SeqCst) { thread::park(); }로 잠든다.", "1) ThreadWaker { thread: current(), notified: AtomicBool } + impl Wake 2) Arc로 Waker::from 3) loop { poll → Ready 반환 / Pending이면 notified.swap(false)가 false인 동안 park }."]
+
+[after_solution]
+learned = "executor가 Future를 Box::pin하고 Context/Waker를 제공하며, Pending 시 park하고 Waker의 unpark로 깨어나 다시 poll하는 전체 루프를 safe Rust로 구현했다."
+why = "wake가 poll 직후에 와서 notified=true가 되면 swap(false)가 true를 반환해 park를 건너뛰고 바로 다시 poll한다. wake가 검사 후 park 전에 오면 unpark가 토큰을 저장해 park가 즉시 반환한다. wake가 park 중에 오면 park가 깨어난다. 따라서 wake-up이 유실되지 않는다."
+compiler = "Waker::from(Arc<ThreadWaker>)는 Wake + Send + Sync + 'static 구현을 사용한다. Box::pin(future)는 Future가 !Unpin이어도 고정된 Pin<Box<F>>를 만들어 as_mut().poll을 호출할 수 있게 한다. unsafe는 전혀 필요 없다."
+runtime = "OS 스레드는 thread::park에서 잠들고, 다른 스레드(또는 waker를 호출한 태스크)의 unpark로 깨어난다. 이 executor는 한 번에 하나의 Future만 구동하는 block_on이며, 여러 태스크를 스케줄하지는 않는다."
+mistakes = ["notified 검사 없이 무조건 park해 wake-up을 잃는 경우(Pending 반환과 park 사이의 race)", "Pending에서 busy loop를 돌아 CPU를 100% 쓰는 경우", "Waker::noop()을 사용해 깨어날 방법이 없는 Future를 만드는 경우", "이미 Tokio 런타임 스레드 안에서 이 block_on을 호출해 스레드를 막는 경우"]
+real_world = "futures::executor::block_on과 tokio::runtime::Runtime::block_on의 축소판이다. park/unpark 기반 executor는 단순하지만, park 중인 스레드는 깨우는 쪽이 unpark를 호출해야 한다는 계약을 이해하는 것이 중요하다. Tokio는 여기에 다중 태스크 큐, work stealing, 타이머/I/O 드라이버를 더한다."
+
+[[docs]]
+title = "std::future::Future"
+url = "https://doc.rust-lang.org/std/future/trait.Future.html"
+
+[[docs]]
+title = "std::task::Poll"
+url = "https://doc.rust-lang.org/std/task/enum.Poll.html"
+
+[[docs]]
+title = "std::task::Context"
+url = "https://doc.rust-lang.org/std/task/struct.Context.html"
+
+[[docs]]
+title = "std::task::Waker"
+url = "https://doc.rust-lang.org/std/task/struct.Waker.html"
+
+[[docs]]
+title = "std::task::Wake"
+url = "https://doc.rust-lang.org/std/task/trait.Wake.html"
+
+[[docs]]
+title = "std::pin::Pin"
+url = "https://doc.rust-lang.org/std/pin/struct.Pin.html"
+
+[[docs]]
+title = "Asynchronous Programming in Rust - Executors and Wakers"
+url = "https://rust-lang.github.io/async-book/02_execution/02_future.html"

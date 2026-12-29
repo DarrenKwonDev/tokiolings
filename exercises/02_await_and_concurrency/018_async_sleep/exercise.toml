@@ -1,0 +1,41 @@
+id = "018"
+slug = "async_sleep"
+title = "비동기 sleep"
+chapter = "02"
+chapter_title = "Await and Concurrency"
+chapter_dir = "02_await_and_concurrency"
+difficulty = "Beginner"
+kind = "Implementation"
+time_minutes = 5
+objective = "tokio::time::sleep을 await하고, 가상 시간이 실제로 흐르는 것을 관찰한다."
+theory = "tokio::time::sleep(Duration)은 지정한 시간이 지나면 완료되는 Future를 반환한다. await하는 동안 OS 스레드를 블로킹하지 않고 다른 태스크가 실행될 수 있다. Tokio 테스트에서 start_paused = true를 사용하면 시간이 자동으로 앞으로 당겨지므로 실제로 기다리지 않고도 sleep의 가상 시간 경과를 검증할 수 있다."
+apis = ["tokio::time::sleep", "tokio::time::Instant", "Duration", "#[tokio::test(start_paused = true)]"]
+requirements = ["ms 밀리초 동안 tokio::time::sleep을 await하시오.", "잠들고 나서 value를 그대로 반환하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오.", "std::thread::sleep을 사용하지 마시오."]
+manual_review = []
+tests = ["zero_delay_returns_value", "waits_virtual_time", "preserves_value_for_longer_delay"]
+hints = ["Tokio에서 시간을 기다리는 Future는 tokio::time::sleep이다. Duration::from_millis(ms)를 넘긴다.", "sleep(Duration::from_millis(ms)).await; 뒤에 value를 반환한다. start_paused 테스트에서는 타이머가 자동으로 진행된다.", "1) sleep(Duration::from_millis(ms)).await 2) value 반환."]
+
+[after_solution]
+learned = "tokio::time::sleep이 Future를 반환하며, await하면 가상 시간이 진행되고 그동안 다른 작업이 실행될 수 있다는 것을 확인했다."
+why = "sleep Future는 타이머가 만료되기 전까지 Pending을 반환한다. paused 런타임은 실행할 작업이 없고 타이머만 남으면 시계를 다음 타이머까지 자동으로 진행시켜 깨운다."
+compiler = "sleep의 반환값은 Sleep이며 Future<Output = ()>다. Duration을 명시적으로 만들어 ms를 전달해야 한다."
+runtime = "sleep은 OS 스레드를 재우지 않는다. 타이머 휠에 등록하고 Pending을 반환해 같은 스레드의 다른 태스크가 계속 실행되게 한다."
+mistakes = ["std::thread::sleep을 async 함수 안에서 호출해 런타임 스레드를 막는 경우", "Duration::from_secs에 밀리초를 넣는 경우", "sleep의 반환값을 await하지 않는 경우"]
+real_world = "재시도 백오프, 폴링 주기, 타임아웃, 하트비트 등 거의 모든 비동기 시간 처리가 sleep과 timeout 위에 구축된다. 테스트에서 start_paused를 쓰면 몇 초짜리 타이머도 즉시 검증할 수 있다."
+
+[[docs]]
+title = "tokio::join!"
+url = "https://docs.rs/tokio/latest/tokio/macro.join.html"
+
+[[docs]]
+title = "tokio::try_join!"
+url = "https://docs.rs/tokio/latest/tokio/macro.try_join.html"
+
+[[docs]]
+title = "tokio::time::sleep"
+url = "https://docs.rs/tokio/latest/tokio/time/fn.sleep.html"
+
+[[docs]]
+title = "Tokio Tutorial - Spawning (join!)"
+url = "https://tokio.rs/tokio/tutorial/spawning"

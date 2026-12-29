@@ -1,0 +1,45 @@
+id = "072"
+slug = "join_handle_abort"
+title = "JoinHandle::abort"
+chapter = "09"
+chapter_title = "Select and Cancellation"
+chapter_dir = "09_select_and_cancellation"
+difficulty = "Intermediate"
+kind = "Behavioral Experiment"
+time_minutes = 7
+objective = "JoinHandle::abort로 실행 중인 태스크를 취소하고, await가 JoinError(is_cancelled)를 반환한다는 것을 확인한다."
+theory = "JoinHandle::abort()는 태스크에 취소를 요청한다. 태스크가 다음에 await 지점에서 poll될 때 취소되어 종료된다. 이미 완료된 태스크에는 효과가 없다. abort 후 JoinHandle.await는 Err(JoinError)를 반환하며 is_cancelled()가 true다. 이 문제에서는 1초 sleep 전에 abort해 \"finished\" 로그가 기록되지 않는 것을 확인한다."
+apis = ["JoinHandle::abort", "JoinHandle::await", "JoinError::is_cancelled", "tokio::task::yield_now"]
+requirements = ["\"started\"를 push하고 1초 sleep한 뒤 \"finished\"를 push하는 태스크를 spawn하시오.", "태스크가 시작될 기회를 준 뒤 abort()를 호출하시오.", "JoinHandle.await의 에러에서 is_cancelled()를 확인하고, 로그 스냅샷과 함께 (스냅샷, 취소 여부)를 반환하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오.", "abort 후 JoinHandle.await를 호출하시오."]
+manual_review = []
+tests = ["aborts_before_completion", "reports_cancelled_join_error", "repeatable"]
+hints = ["태스크를 spawn한 뒤 yield_now().await로 한 번 실행되게 해 \"started\"가 기록되고 sleep에서 Pending이 되게 한다. 그다음 handle.abort()를 호출한다.", "let result = handle.await; canceled = matches!(result, Err(e) if e.is_cancelled()); log 스냅샷과 함께 반환한다.", "1) spawn(async { push started; sleep(1s).await; push finished; }) 2) yield_now().await 3) handle.abort() 4) match handle.await { Ok(_) => false, Err(e) => e.is_cancelled() } 5) (log 스냅샷, cancelled) 반환."]
+
+[after_solution]
+learned = "abort가 태스크를 취소하고 JoinHandle.await가 JoinError(is_cancelled)로 이를 보고하며, 취소된 태스크는 sleep 이후 코드를 실행하지 않는다는 것을 확인했다."
+why = "yield_now로 워커가 한 번 poll되어 \"started\"를 기록하고 sleep에서 Pending이 된다. abort()는 태스크에 취소 표시를 하고, 다음 poll에서 태스크를 종료시킨다. JoinHandle.await는 Err(JoinError::Cancelled)를 받는다. sleep 뒤의 push는 실행되지 않는다."
+compiler = "JoinHandle<()>의 await 결과는 Result<(), JoinError>다. match로 Ok/Err를 나눠 is_cancelled()를 검사한다."
+runtime = "이미 완료된 태스크에 abort를 호출하면 아무 효과가 없고 JoinHandle은 Ok를 반환한다. abort 후에도 JoinHandle을 await해야 태스크가 정리되었음을 확인할 수 있다. abort한 JoinHandle을 그냥 drop하면 태스크는 백그라운드에서 취소되지만 완료를 기다리지 않는다."
+mistakes = ["abort만 호출하고 JoinHandle.await를 하지 않아 정리 완료를 기다리지 않는 경우", "이미 완료된 태스크에도 취소 에러가 온다고 생각하는 경우", "abort가 즉시 실행 중인 코드를 중단시킨다고 생각하는 경우(다음 await/poll 지점에서 취소)"]
+real_world = "요청 타임아웃 시 핸들러 태스크를 중단하거나, 더 이상 필요 없는 백그라운드 폴링 태스크를 정리할 때 abort를 사용한다. 다만 abort는 정리 코드를 보장하지 않으므로 graceful shutdown에는 CancellationToken이 더 적합하다."
+
+[[docs]]
+title = "tokio::select!"
+url = "https://docs.rs/tokio/latest/tokio/macro.select.html"
+
+[[docs]]
+title = "tokio::time::timeout"
+url = "https://docs.rs/tokio/latest/tokio/time/fn.timeout.html"
+
+[[docs]]
+title = "Tokio Tutorial - Select"
+url = "https://tokio.rs/tokio/tutorial/select"
+
+[[docs]]
+title = "Tokio Tutorial - Graceful Shutdown"
+url = "https://tokio.rs/tokio/tutorial/graceful-shutdown"
+
+[[docs]]
+title = "tokio_util::sync::CancellationToken"
+url = "https://docs.rs/tokio-util/latest/tokio_util/sync/struct.CancellationToken.html"

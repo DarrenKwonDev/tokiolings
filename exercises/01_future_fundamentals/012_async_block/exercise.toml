@@ -1,0 +1,37 @@
+id = "012"
+slug = "async_block"
+title = "async block"
+chapter = "01"
+chapter_title = "Future Fundamentals"
+chapter_dir = "01_future_fundamentals"
+difficulty = "Beginner"
+kind = "Implementation"
+time_minutes = 4
+objective = "async 블록으로 Future를 만들고 await해 결과를 얻는다."
+theory = "`async { ... }`는 async fn 없이도 즉시 Future를 만든다. 이 Future도 lazy하므로 .await해야 본문이 실행된다. async 블록은 주변 지역 변수를 필요에 따라 빌리거나 move할 수 있다."
+apis = ["async block", "let fut = async { ... }", ".await"]
+requirements = ["async 블록 안에서 a + b를 계산하는 Future를 만드시오.", "그 Future를 await해 결과를 반환하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오."]
+manual_review = ["표현식을 바로 반환하지 않고 async 블록으로 Future를 만든 뒤 await했는지 확인한다."]
+tests = ["adds_two_numbers", "handles_negative_values", "works_with_large_values"]
+hints = ["async fn 자체가 이미 async 블록이지만, 함수 안에서 독립적인 Future를 만들고 싶다면 async { ... }를 사용한다.", "let future = async { a + b }; 로 Future를 만든 뒤 future.await로 Output을 꺼낸다. a, b는 Copy이므로 블록이 빌려도 문제없다.", "1) let future = async { a + b }; 2) future.await를 반환한다."]
+
+[after_solution]
+learned = "async 블록으로도 Future를 만들 수 있고, 그 Future 역시 await해야 실행된다는 것을 익혔다."
+why = "async { a + b }는 a와 b를 캡처한 Future를 만든다. future.await가 그 Future를 poll해 a+b를 계산한다."
+compiler = "async 블록의 타입은 이름 없는 Future 타입이며 Output은 i32다. 캡처 방식은 블록 본문이 요구하는 대로 컴파일러가 정한다."
+runtime = "이 Future는 첫 poll에서 즉시 Ready(a+b)를 반환한다."
+mistakes = ["async { ... }를 호출하듯 async { ... }()로 쓰는 경우", "블록 안에서 세미콜론을 붙여 Output이 ()가 되는 경우"]
+real_world = "tokio::spawn(async move { ... })나 select!의 각 브랜치에서 async 블록을 자주 사용한다. 작은 작업을 Future로 감싸 채널이나 태스크에 넘길 때 유용하다."
+
+[[docs]]
+title = "std::future::Future"
+url = "https://doc.rust-lang.org/std/future/trait.Future.html"
+
+[[docs]]
+title = "Asynchronous Programming in Rust"
+url = "https://rust-lang.github.io/async-book/01_getting_started/04_async_await_primer.html"
+
+[[docs]]
+title = "Tokio Tutorial - Hello Tokio"
+url = "https://tokio.rs/tokio/tutorial/hello-tokio"

@@ -1,0 +1,37 @@
+id = "058"
+slug = "backpressure"
+title = "Backpressure"
+chapter = "07"
+chapter_title = "MPSC Channels"
+chapter_dir = "07_mpsc_channels"
+difficulty = "Intermediate"
+kind = "Behavioral Experiment"
+time_minutes = 8
+objective = "소비자가 받지 않으면 생산자가 capacity에서 멈춘다는 backpressure를 AtomicUsize로 관찰한다."
+theory = "bounded 채널에서 생산자가 capacity개를 채우면 다음 send().await는 소비자가 공간을 만들 때까지 완료되지 않는다. 이 문제에서는 생산자가 보낸 개수를 AtomicUsize로 세고, main이 잠시 yield한 뒤 그 값을 읽어 소비 전 진행량을 측정한다. 그다음 main이 모두 소비하면 생산자가 다시 진행해 모든 항목을 보낸다."
+apis = ["mpsc::channel", "send().await blocking on full buffer", "Arc<AtomicUsize>", "tokio::task::yield_now"]
+requirements = ["capacity가 0이면 1로 간주하시오.", "생산자 태스크가 0..items를 send().await로 보내며 성공할 때마다 sent 카운터를 1 증가시키시오.", "main은 yield_now().await 한 번 뒤 sent 값을 읽어 consume 전 진행량으로 기록하시오.", "그 후 모두 소비하고 생산자 완료를 기다려 (소비 전 sent 수, 최종 소비 수)를 반환하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오.", "unbounded_channel을 사용하지 마시오."]
+manual_review = []
+tests = ["producer_blocks_at_capacity", "more_items_than_capacity", "items_fit_without_blocking", "zero_items"]
+hints = ["생산자는 capacity개를 보내면 다음 send에서 Pending이 된다. main이 yield_now().await로 생산자에게 실행 기회를 준 뒤 sent 값을 읽으면 capacity가 보인다.", "channel(capacity.max(1))을 만들고 producer가 send 성공마다 Arc<AtomicUsize>를 fetch_add한다. yield 후 sent를 읽고, 그다음 rx.recv() 루프를 돌려 모두 소비하고 producer를 await한다.", "1) channel(cap) 2) producer spawn: for item in 0..items { tx.send(item).await; sent.fetch_add(1) } 3) yield_now().await 4) before = sent.load() 5) rx.recv() 루프로 count 6) producer.await 7) (before, received) 반환."]
+
+[after_solution]
+learned = "bounded 채널에서 소비자가 느리면 생산자가 capacity 지점에서 자연스럽게 멈추는 backpressure를 카운터로 관찰했다."
+why = "capacity 2이면 생산자는 두 번의 send를 완료하고 세 번째 send에서 Pending이 된다. main이 yield한 시점에 sent는 2다. 이후 main이 recv를 반복하면 공간이 생길 때마다 생산자가 깨어나 남은 항목을 보내고, 최종적으로 5개가 모두 소비된다."
+compiler = "AtomicUsize는 Arc로 공유되어 생산자 태스크와 main이 동시에 접근한다. send().await의 Future가 tx를 소유하므로 생산자가 끝나면 채널이 닫힌다."
+runtime = "send().await는 버퍼가 가득 차면 Pending이 되어 워커를 막지 않는다. 공간이 생기면 저장된 waker를 통해 생산자 태스크가 재개된다. unbounded 채널에는 이 지점이 없다."
+mistakes = ["producer를 spawn하지 않고 main에서 먼저 send만 하면 capacity에서 deadlock이 나는 경우", "yield 없이 바로 sent를 읽어 생산자가 아직 실행되지 않은 0을 보는 경우", "try_send로 바꿔 backpressure 대신 메시지를 버리는 경우"]
+real_world = "시세 버스트나 주문 폭주 때 메모리 사용을 제한하는 기본 수단이 bounded channel이다. 생산자는 소비자 속도에 맞춰 자연스럽게 throttling된다. 하지만 지연에 민감한 시스템에서는 대기 대신 드롭/거부 정책을 선택하기도 한다(Exercise 081)."
+
+[[docs]]
+title = "tokio::sync::mpsc"
+url = "https://docs.rs/tokio/latest/tokio/sync/mpsc/index.html"
+
+[[docs]]
+title = "mpsc::channel"
+url = "https://docs.rs/tokio/latest/tokio/sync/mpsc/fn.channel.html"
+
+[[docs]]
+title = "Tokio Tutorial - Channels"
+url = "https://tokio.rs/tokio/tutorial/channels"

@@ -1,0 +1,37 @@
+id = "057"
+slug = "bounded_channel"
+title = "Bounded Channel"
+chapter = "07"
+chapter_title = "MPSC Channels"
+chapter_dir = "07_mpsc_channels"
+difficulty = "Intermediate"
+kind = "Behavioral Experiment"
+time_minutes = 7
+objective = "bounded channel의 capacity만큼만 try_send가 성공하고 그 다음은 Full이 된다는 것을 관찰한다."
+theory = "mpsc::channel(capacity)의 버퍼는 최대 capacity개를 담는다. 소비자가 아직 아무것도 recv하지 않았을 때 try_send를 반복하면 capacity개까지는 Ok, 그 다음은 TrySendError::Full이 된다. 소비자가 하나를 꺼내면 공간이 생겨 다시 보낼 수 있다. unbounded_channel에는 이런 Full이 없다."
+apis = ["mpsc::channel(capacity)", "Sender::try_send", "TrySendError::Full", "Receiver::try_recv"]
+requirements = ["capacity가 0이면 1로 간주하시오.", "채널을 만들고 아무도 소비하지 않은 상태에서 attempts번 try_send를 시도해 성공 개수를 세시오.", "Full을 만나면 즉시 중단하시오.", "마지막에 버퍼에서 꺼낸 값의 개수를 세시오.", "(성공한 send 수, 꺼낸 값 수)를 반환하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오.", "unbounded_channel을 사용하지 마시오."]
+manual_review = []
+tests = ["stops_at_capacity", "accepts_fewer_than_capacity", "zero_attempts_and_zero_capacity", "drains_exactly_accepted"]
+hints = ["mpsc::channel(capacity)의 capacity가 버퍼 크기다. 소비하지 않은 상태에서 try_send를 반복하면 capacity개 뒤에는 TrySendError::Full이 온다.", "for value in 0..attempts { match tx.try_send(value) { Ok(()) => accepted += 1, Err(_) => break } } 그다음 while rx.try_recv().is_ok() { drained += 1; }", "1) capacity = capacity.max(1) 2) channel(capacity) 3) try_send 루프, Ok만 세고 에러에서 break 4) try_recv 루프로 drained 계산 5) (accepted, drained) 반환."]
+
+[after_solution]
+learned = "bounded channel이 capacity까지만 버퍼링하고 그 이후 send를 거부/대기시킨다는 것과 unbounded와의 차이를 확인했다."
+why = "소비자가 없으므로 버퍼는 capacity에서 가득 차고 다음 try_send는 Full을 반환한다. 이후 try_recv로 capacity개를 모두 꺼내면 drained==accepted가 된다. unbounded 채널은 attempts 전부를 받아 capacity를 무시한다."
+compiler = "try_send의 반환 타입은 Result<(), TrySendError<T>>다. Full과 Closed를 구분해 match로 처리하면 값이 버려질 때의 소유권도 자연스럽게 처리된다."
+runtime = "tokio::sync::mpsc의 bound는 capacity다. send().await는 Full일 때 공간이 생길 때까지 기다리지만 try_send는 즉시 에러를 반환한다."
+mistakes = ["try_send에서 Err를 만나도 계속 보내려는 경우", "unbounded_channel을 습관적으로 사용해 메모리 상한을 없애는 경우", "capacity 0을 허용한다고 생각하는 경우(mpsc::channel(0)은 panic)"]
+real_world = "시세 버스트 동안 큐가 무한정 커지지 않게 하려면 bounded channel과 명시적인 과부하 정책(대기, 거부, 오래된 것 버리기)이 필요하다. Chapter 10과 13에서 이 정책을 다룬다."
+
+[[docs]]
+title = "tokio::sync::mpsc"
+url = "https://docs.rs/tokio/latest/tokio/sync/mpsc/index.html"
+
+[[docs]]
+title = "mpsc::channel"
+url = "https://docs.rs/tokio/latest/tokio/sync/mpsc/fn.channel.html"
+
+[[docs]]
+title = "Tokio Tutorial - Channels"
+url = "https://tokio.rs/tokio/tutorial/channels"

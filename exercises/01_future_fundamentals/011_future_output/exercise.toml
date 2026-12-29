@@ -1,0 +1,37 @@
+id = "011"
+slug = "future_output"
+title = "Future의 Output"
+chapter = "01"
+chapter_title = "Future Fundamentals"
+chapter_dir = "01_future_fundamentals"
+difficulty = "Beginner"
+kind = "Implementation"
+time_minutes = 4
+objective = "서로 다른 Output 타입을 가진 Future들을 await해 하나의 튜플로 수집한다."
+theory = "Future 트레이트는 연관 타입 Output을 가진다. async fn의 반환 타입이 곧 그 Future의 Output이다. await 표현식의 타입은 Output이며, 여러 Future를 await해 각각의 Output을 조합할 수 있다."
+apis = ["Future::Output", "async fn", ".await"]
+requirements = ["number(), label(), flag()를 각각 await하시오.", "그 Output들을 (i32, &'static str, bool) 튜플로 반환하시오."]
+constraints = ["함수 시그니처와 세 async fn을 변경하지 마시오."]
+manual_review = []
+tests = ["collects_outputs_in_order", "awaits_actual_values", "stable_across_calls"]
+hints = ["각 async fn은 호출하면 Future를 돌려준다. 그 Future의 Output은 함수의 반환 타입이다.", "number().await는 i32, label().await는 &'static str, flag().await는 bool을 만든다. 세 값을 순서대로 모아 튜플로 반환한다.", "1) let n = number().await; 2) let s = label().await; 3) let b = flag().await; 4) (n, s, b) 반환."]
+
+[after_solution]
+learned = "Future의 Output 연관 타입이 await 표현식의 타입이 된다는 것을 확인했다."
+why = "세 async fn은 각각 다른 Output을 가진 Future를 반환한다. await는 각 Future를 완료시키고 Output 값을 꺼내며, 튜플은 그 값들을 순서대로 담는다."
+compiler = "await 표현식의 타입은 Future::Output과 같다. 튜플의 각 자리에 i32, &'static str, bool이 들어가는지 타입 검사기가 확인한다."
+runtime = "세 Future는 모두 즉시 Ready를 반환하므로 한 번의 poll로 완료된다. 실제 네트워크 I/O라면 Pending을 거쳐 나중에 Ready가 된다."
+mistakes = ["await 결과에 &를 붙이거나 참조를 반환하려다 수명 문제를 만드는 경우", "Output과 Future 타입 자체를 혼동하는 경우"]
+real_world = "여러 비동기 호출의 결과를 조합해 응답 DTO를 만드는 일은 서버 코드의 일상이다. 각 호출의 Output 타입을 알고 있으면 join!/try_join!의 타입 추론도 쉬워진다."
+
+[[docs]]
+title = "std::future::Future"
+url = "https://doc.rust-lang.org/std/future/trait.Future.html"
+
+[[docs]]
+title = "Asynchronous Programming in Rust"
+url = "https://rust-lang.github.io/async-book/01_getting_started/04_async_await_primer.html"
+
+[[docs]]
+title = "Tokio Tutorial - Hello Tokio"
+url = "https://tokio.rs/tokio/tutorial/hello-tokio"

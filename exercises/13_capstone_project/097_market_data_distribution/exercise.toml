@@ -1,0 +1,41 @@
+id = "097"
+slug = "market_data_distribution"
+title = "Market Data Distribution"
+chapter = "13"
+chapter_title = "Capstone Project"
+chapter_dir = "13_capstone_project"
+difficulty = "Advanced"
+kind = "Mini Project"
+time_minutes = 18
+objective = "broadcast 채널로 빠른 구독자와 느린 구독자에게 시세를 fan-out하고, Lagged/Closed를 정확히 보고한다."
+theory = "broadcast 채널은 fan-out에 적합하지만 느린 구독자는 capacity를 초과하면 오래된 메시지를 잃고 RecvError::Lagged(n)을 받는다. 좋은 구독자는 Lagged를 만나도 중단하지 않고 n을 누적한 뒤 계속 receive한다. Sender가 drop되면 남은 메시지를 모두 읽은 뒤 Closed를 받는다. SubscriberReport에서 received + lagged_messages는 전달된 총 메시지 수와 같아야 한다. 구독자 0은 보낼 수 없으므로 빈 보고서 Vec을 반환한다. subscriber_id 0은 빠른 구독자, 1 이상은 메시지마다 slow_delay_ms만큼 sleep하는 느린 구독자로 모델링한다(가상 시간)."
+apis = ["broadcast::channel", "Sender::subscribe", "Receiver::recv", "RecvError::Lagged", "RecvError::Closed", "paused time"]
+requirements = ["subscriber_count가 0이면 Ok(vec![])를 반환하시오.", "capacity가 0이면 1로 간주하시오.", "구독자 id 0은 지연 없이, id >= 1은 메시지를 받을 때마다 slow_delay_ms만큼 sleep하시오.", "publisher는 각 quote를 보낸 뒤 publish_interval_ms만큼 sleep하고, 모두 보내면 Sender를 drop하시오.", "구독자는 Ok면 received/last_seq 갱신, Lagged(n)이면 lagged_messages += n 후 계속, Closed면 closed_cleanly=true로 종료하시오.", "모든 구독자 보고서를 subscriber_id 순서로 반환하시오."]
+constraints = ["함수 시그니처와 Quote/SubscriberReport 타입을 변경하지 마시오.", "broadcast 채널을 사용하시오."]
+manual_review = ["느린 구독자가 Lagged를 받아도 중단하지 않고 누적한 뒤 계속 receive하는지 확인한다."]
+tests = ["slow_subscriber_lags_without_losing_accounting", "all_subscribers_keep_up_with_large_buffer", "empty_inputs"]
+hints = ["broadcast Sender의 subscribe()로 구독자별 Receiver를 만들고 각각 태스크로 돌린다. publisher는 보낸 뒤 interval만큼 sleep하고, 모두 보내면 tx를 drop한다.", "구독자 루프: match rx.recv().await { Ok(q)=>received+=1,last_seq=Some(q.seq); if id>0 { sleep(slow_delay).await; }, Err(Lagged(n))=>lagged+=n (continue!), Err(Closed)=>{closed=true; break;} }", "1) subscriber_count==0 → Ok(vec![]) 2) broadcast::channel(cap.max(1)) 3) 구독자 태스크 spawn 4) publisher: send → sleep(interval) 5) drop(tx) 6) handle await해 reports 반환."]
+
+[after_solution]
+learned = "broadcast fan-out에서 느린 구독자는 Lagged(n)을 받지만 중단하지 않고 n을 누적하며 계속 받아야 하며, received + lagged == 전체 메시지 수라는 회계 불변식을 지켜야 한다는 것을 익혔다."
+why = "capacity 2, 발행 간격 10ms, 느린 구독자 지연 100ms이면 느린 구독자는 첫 메시지를 받고 100ms 자는 동안 나머지 메시지가 덮어써져 Lagged(7)을 받는다. 그래도 루프를 계속해 최신 두 메시지를 받고 Closed로 종료한다. received(3)+lagged(7)=10이며 last_seq는 마지막 메시지 9다. 빠른 구독자는 lag 없이 10개를 모두 받는다."
+compiler = "broadcast::Receiver는 Clone이 아니므로 각 태스크에 move한다. RecvError::Lagged(u64)의 값을 누적해야 회계가 맞는다. 태스크 반환 타입 SubscriberReport는 Send다."
+runtime = "broadcast는 capacity 크기의 링 버퍼다. 느린 구독자의 읽기 위치가 덮어써진 만큼 뒤처지면 다음 recv가 Lagged(n)을 반환하고 읽기 위치를 최신으로 당긴다. Sender가 drop되고 버퍼를 다 소비하면 Closed다."
+mistakes = ["Lagged를 받으면 구독을 포기해 closed_cleanly=false가 되는 경우", "Lagged(n)을 무시하고 누적하지 않아 received만 보고하는 경우", "subscriber_count==0일 때 send를 호출해 에러가 나는 경우", "capacity를 작게 두고 느린 구독자를 별도로 두지 않아 테스트가 우연히 통과하는 경우"]
+real_world = "시세 fan-out에서 전략/리스크/기록 구독자의 속도가 다를 수 있다. 느린 구독자가 Lagged를 받았을 때 (1) 스냅샷을 다시 받아 재동기화하거나 (2) 연결을 끊거나 (3) 기록만 남기고 계속하는 정책을 명시해야 한다. Chapter 13 최종 시스템에서는 구독자가 뒤처지지 않도록 capacity를 충분히 잡는다."
+
+[[docs]]
+title = "Tokio Tutorial - Channels"
+url = "https://tokio.rs/tokio/tutorial/channels"
+
+[[docs]]
+title = "Tokio Tutorial - Graceful Shutdown"
+url = "https://tokio.rs/tokio/tutorial/graceful-shutdown"
+
+[[docs]]
+title = "tokio::sync::broadcast"
+url = "https://docs.rs/tokio/latest/tokio/sync/broadcast/index.html"
+
+[[docs]]
+title = "tokio::sync::mpsc"
+url = "https://docs.rs/tokio/latest/tokio/sync/mpsc/index.html"

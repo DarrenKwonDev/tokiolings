@@ -1,0 +1,19 @@
+[package]
+name = "tokio-exercises-040"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+name = "exercise"
+path = "src/lib.rs"
+
+[[test]]
+name = "grade"
+path = "../../../templates/tests/040_send_bound.rs"
+
+[dependencies]
+tokio.workspace = true
+tokio-util.workspace = true
+bytes.workspace = true

@@ -1,0 +1,20 @@
+[package]
+name = "tokio-exercises-101"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+name = "exercise"
+path = "src/lib.rs"
+
+[[test]]
+name = "grade"
+path = "../../../templates/tests/101_stream_filter_trades.rs"
+
+[dependencies]
+tokio.workspace = true
+tokio-util.workspace = true
+bytes.workspace = true
+futures-util.workspace = true

@@ -1,0 +1,37 @@
+id = "056"
+slug = "channel_close_drop"
+title = "채널 종료와 Drop"
+chapter = "07"
+chapter_title = "MPSC Channels"
+chapter_dir = "07_mpsc_channels"
+difficulty = "Intermediate"
+kind = "Implementation"
+time_minutes = 7
+objective = "모든 Sender가 drop된 뒤 Receiver가 None을 받아 종료된다는 것을 확인한다."
+theory = "mpsc 채널은 모든 Sender가 drop되면 닫힌다. Receiver는 버퍼에 남은 값을 모두 반환한 뒤 다음 recv()에서 None을 준다. None은 '지금 당장 값이 없다'가 아니라 '앞으로도 값이 오지 않는다'는 종료 신호다. recv 루프를 while let Some으로 쓰면 이 종료를 자연스럽게 처리할 수 있다."
+apis = ["mpsc::channel", "Sender drop", "Receiver::recv -> Option<T>", "while let Some"]
+requirements = ["capacity 2인 채널을 만드시오.", "생산자 태스크에서 values를 순서대로 보내고 Sender를 drop하시오.", "Receiver가 None을 받을 때까지 모든 값을 수집하시오.", "(수집한 값들, None으로 정상 종료되었는지 여부)를 반환하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오."]
+manual_review = []
+tests = ["drains_values_and_reports_closed", "empty_channel_is_closed", "more_values_than_capacity"]
+hints = ["recv()는 값이 있으면 Some(v), 모든 Sender가 drop되어 채널이 닫히면 None을 준다. None을 받을 때까지 loop로 돌아야 한다.", "loop { match rx.recv().await { Some(v) => collected.push(v), None => { closed = true; break; } } } 생산자는 모든 값을 보낸 뒤 tx를 drop한다.", "1) channel(2) 2) producer spawn (send 후 tx drop) 3) loop match rx.recv().await로 Some은 push, None은 closed=true 후 break 4) producer.await 5) (collected, closed) 반환."]
+
+[after_solution]
+learned = "채널 종료는 None으로 표현되며, 버퍼에 남은 값을 모두 소진한 뒤에야 None을 받는다는 것을 익혔다."
+why = "생산자가 값을 보낼 때마다 소비자가 recv로 꺼내므로 capacity 2여도 50개가 모두 전달된다. 생산자가 끝나며 tx가 drop되면 더 이상 Sender가 없으므로 버퍼가 빈 뒤 recv가 None을 반환한다. closed가 true가 된다."
+compiler = "rx.recv()의 반환 타입은 Option<i32>다. match로 Some과 None을 모두 처리하므로 exhaustiveness가 보장된다."
+runtime = "Sender가 하나도 남지 않으면 런타임은 Receiver를 즉시 깨워 None을 반환하게 한다. try_recv는 이 대기 없이 즉시 Empty를 반환하므로 종료와 구분할 수 없다."
+mistakes = ["try_recv의 Empty를 채널 종료로 착각하는 경우", "Sender를 하나 남겨 두어 None이 오지 않는 경우", "None을 받은 뒤 다시 recv를 호출해도 계속 None이 온다는 것을 모르는 경우"]
+real_world = "액터/워커가 종료될 때 '입력 채널이 닫혔다'를 종료 신호로 사용하는 것이 일반적이다. 다만 비정상 종료까지 구분하려면 별도 oneshot/CancellationToken이나 종료 메시지를 함께 쓰는 경우가 많다."
+
+[[docs]]
+title = "tokio::sync::mpsc"
+url = "https://docs.rs/tokio/latest/tokio/sync/mpsc/index.html"
+
+[[docs]]
+title = "mpsc::channel"
+url = "https://docs.rs/tokio/latest/tokio/sync/mpsc/fn.channel.html"
+
+[[docs]]
+title = "Tokio Tutorial - Channels"
+url = "https://tokio.rs/tokio/tutorial/channels"

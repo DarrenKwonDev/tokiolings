@@ -1,0 +1,41 @@
+id = "024"
+slug = "join_handle"
+title = "JoinHandle"
+chapter = "03"
+chapter_title = "Spawning"
+chapter_dir = "03_spawning"
+difficulty = "Beginner"
+kind = "Implementation"
+time_minutes = 5
+objective = "두 JoinHandle을 await해 두 태스크의 결과를 순서대로 수집한다."
+theory = "JoinHandle<T>는 태스크의 완료를 기다리고 결과를 꺼내는 핸들이다. 두 핸들을 순서대로 await하면 첫 번째가 끝난 뒤 두 번째 결과를 받는다. 두 태스크 자체는 이미 독립적으로 실행 중이므로 await 순서가 실행 시작 순서를 바꾸지는 않는다."
+apis = ["tokio::task::JoinHandle", "JoinHandle::await", "Result<T, JoinError>"]
+requirements = ["전달받은 두 JoinHandle의 결과를 각각 await하시오.", "(a의 결과, b의 결과) 튜플을 반환하시오."]
+constraints = ["함수 시그니처를 변경하지 마시오.", "핸들을 drop하거나 abort하지 마시오."]
+manual_review = []
+tests = ["collects_both_results", "keeps_input_order", "waits_for_delayed_tasks"]
+hints = ["JoinHandle을 await하면 Result<T, JoinError>가 나온다. 두 핸들을 각각 await해야 한다.", "let first = a.await.expect(...); let second = b.await.expect(...); (first, second) 반환.", "1) a.await의 성공 값 추출 2) b.await의 성공 값 추출 3) (first, second) 반환."]
+
+[after_solution]
+learned = "JoinHandle.await가 태스크 완료를 기다리고 Result로 결과를 전달한다는 것을 익혔다."
+why = "b가 먼저 끝나도 a.await가 먼저 호출되면 a가 완료될 때까지 호출자가 기다린다. 그 후 b.await는 이미 준비된 결과를 즉시 반환한다. 튜플 순서는 await 순서로 정해진다."
+compiler = "JoinHandle<u32>의 Output은 Result<u32, JoinError>다. expect/unwrap으로 JoinError를 처리해야 u32를 얻는다."
+runtime = "두 태스크는 각자 스케줄된다. b가 먼저 완료되면 그 결과는 JoinHandle 안에 저장되어 있다가 await 시 전달된다."
+mistakes = ["두 핸들 중 하나만 await하고 다른 하나를 잊는 경우(두 번째 태스크는 detach됨)", "JoinError 처리를 무시하는 경우"]
+real_world = "여러 백그라운드 작업을 띄워 두고 특정 순서로 결과를 모아야 할 때 사용한다. 하지만 개수가 가변이면 JoinSet이 더 편하다."
+
+[[docs]]
+title = "tokio::spawn"
+url = "https://docs.rs/tokio/latest/tokio/task/fn.spawn.html"
+
+[[docs]]
+title = "tokio::task::JoinHandle"
+url = "https://docs.rs/tokio/latest/tokio/task/struct.JoinHandle.html"
+
+[[docs]]
+title = "tokio::task::JoinSet"
+url = "https://docs.rs/tokio/latest/tokio/task/struct.JoinSet.html"
+
+[[docs]]
+title = "Tokio Tutorial - Spawning"
+url = "https://tokio.rs/tokio/tutorial/spawning"

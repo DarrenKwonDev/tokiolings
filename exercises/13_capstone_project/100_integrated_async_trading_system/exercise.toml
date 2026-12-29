@@ -1,0 +1,41 @@
+id = "100"
+slug = "integrated_async_trading_system"
+title = "Integrated Async Trading System"
+chapter = "13"
+chapter_title = "Capstone Project"
+chapter_dir = "13_capstone_project"
+difficulty = "Capstone"
+kind = "Capstone"
+time_minutes = 60
+objective = "Market Data Producer부터 Strategy, OMS, Matching Engine, Execution Report, Backpressure, Graceful Shutdown까지 하나의 비동기 거래 시스템으로 통합한다."
+theory = "최종 시스템은 다섯 개의 장기 실행 태스크(recorder, strategy, OMS, matching engine, report collector)와 데이터 생성 루프로 구성된다. 시세는 broadcast로 fan-out되고, 전략은 기준가 대비 threshold를 벗어난 tick에만 주문을 낸다(위로 벗어나면 Buy, 아래로 벗어나면 Sell). 주문은 capacity가 제한된 mpsc로 OMS에 전달되며, 전략은 send().await로 backpressure를 받아 주문을 잃지 않는다. OMS는 가격/수량/중복 id를 검증하고 engine command 채널과 engine event 채널로 matching engine과 대화하며 Fill/Rested 보고를 report collector로 보낸다. 종료는 명시적 shutdown 메시지가 아니라 Sender drop의 연쇄다: market_tx drop → strategy가 order_tx를 drop → OMS가 남은 주문을 모두 처리한 뒤 Engine에 Shutdown을 보내 최종 호수 스냅샷을 받음 → report_tx drop → collector 종료. 전체는 run_trading_system의 10초 timeout으로 감싸 deadlock을 Err로 바꾼다."
+apis = ["broadcast::channel", "mpsc::channel + send().await backpressure", "tokio::spawn", "oneshot reply", "tokio::select! (내부 select 아님, 채널 종료의 연쇄)", "tokio::time::timeout", "graceful shutdown via Sender drop"]
+requirements = ["SystemConfig의 threshold, order_qty, reference_price가 0 이하이면 Err를 반환하시오.", "MarketTick을 broadcast로 fan-out하고, recorder와 strategy 두 구독자가 모두 정상 종료해야 하시오.", "Strategy: price >= reference_price + threshold이면 Buy, price <= reference_price - threshold이면 Sell 주문을 id 1부터 순서대로 생성해 bounded order 채널에 send().await로 보내시오. 주문 가격은 tick.price, 수량은 order_qty다.", "OMS: price <= 0, qty == 0, 중복 id를 Rejected로 거부하고, 유효 주문은 Accepted 후 engine에 제출해 Fill/Rested 보고를 내시오.", "Matching Engine: price-time priority로 체결하고 체결 가격은 maker 가격, 남은 taker 수량은 호가에 rest시키시오.", "종료 시 order 채널이 닫히면 OMS가 engine에 Shutdown을 보내 최종 best_bid/best_ask/open_orders를 받아 summary에 포함하시오.", "TradingSummary의 ticks_processed, market_prices, orders_submitted, orders_rejected, reports, trades, final_best_bid, final_best_ask, open_orders, subscribers_completed를 정확히 채우시오."]
+constraints = ["공개 타입과 함수 시그니처를 변경하지 마시오.", "외부 네트워크, 실제 거래소 API, 실제 자금을 사용하지 마시오.", "bounded order channel에서 주문을 버리지 마시오."]
+manual_review = ["Strategy가 order_tx.send(order).await로 backpressure를 받는지 확인한다. try_send로 버리면 단일 슬롯 큐 테스트에서 주문이 사라진다.", "종료가 Sender drop의 연쇄와 Engine Shutdown reply로 이루어지는지 확인한다."]
+tests = ["end_to_end_scenario", "single_slot_order_queue_preserves_all_orders", "invalid_tick_price_is_rejected", "quiet_and_empty_markets", "invalid_config_is_rejected"]
+hints = ["시스템을 다섯 태스크로 나눈다: recorder, strategy, OMS, matching engine, report collector. market 데이터는 broadcast, 주문은 bounded mpsc, 엔진 명령/결과는 mpsc, 응답은 oneshot을 사용한다.", "Strategy는 order_tx.send(order).await로 backpressure를 받고, market_tx가 drop되어 broadcast가 Closed되면 order_tx를 drop한다. OMS는 order_rx가 None을 반환하면 engine_cmd_tx로 Shutdown{reply}을 보내 snapshot을 받고 report_tx를 drop한다. Collector는 report_rx가 None이면 끝난다.", "1) config 검증 2) market/order/report/engine 채널 생성 3) collector, recorder, strategy, engine, OMS 순으로 spawn 4) producer: tick마다 broadcast.send + yield 후 market_tx drop 5) strategy await → OMS await → engine await → recorder await → collector await 6) reports에서 trades를 재구성하고 snapshot과 함께 TradingSummary 반환."]
+
+[after_solution]
+learned = "시세 fan-out, 전략, bounded 주문 채널의 backpressure, OMS 검증, price-time matching engine, report 수집, Sender drop 기반 graceful shutdown을 하나의 결정적 비동기 시스템으로 통합했다."
+why = "producer가 tick을 broadcast하면 recorder와 strategy가 각자 받는다. 전략은 threshold 신호마다 주문을 만들어 bounded order 채널에 send().await로 넣으므로 OMS가 바쁘면 자연스럽게 기다린다. OMS는 주문을 검증하고 엔진에 제출해 체결 결과를 Fill/Rested 보고로 바꾼다. market_tx가 drop되면 전략이 order_tx를 drop하고, OMS가 큐를 비운 뒤 엔진에 Shutdown을 보내 최종 호수를 받는다. 이 연쇄로 모든 태스크가 유실 없이 종료한다."
+compiler = "모든 채널 메시지 타입은 Send다. order_tx는 strategy 태스크로만 이동하므로 그 태스크가 끝나면 자동으로 drop되어 OMS 채널이 닫힌다. oneshot reply와 engine_event_rx는 OMS가 소유해 엔진 응답을 순서대로 기다린다."
+runtime = "모든 태스크는 같은 Tokio 런타임에서 협력적으로 실행된다. bounded order 채널이 가득 차면 전략이 Pending이 되고 OMS가 소비하면 재개된다. 엔진은 한 번에 하나의 주문만 처리하므로 OMS가 보낸 순서와 체결 순서가 일치한다. 전체 10초 timeout은 paused 테스트에서 deadlock을 빠른 Err로 바꾼다."
+mistakes = ["Strategy에서 try_send를 써서 큐가 가득 차면 주문을 버리는 경우(backpressure 테스트 실패)", "market_tx나 order_tx를 다른 곳에 남겨 두어 채널이 닫히지 않고 shutdown이 멈추는 경우", "OMS가 engine_event를 기다리지 않고 다음 주문을 보내 이벤트 순서가 어긋나는 경우", "Fill 보고에서 maker 가격이 아니라 taker 가격을 쓰는 경우", "report collector가 report_tx drop 전에 끝나 OMS의 send가 실패하는 경우"]
+real_world = "이 구조는 소규모 트레이딩 시스템, 이벤트 기반 주문 라우터, 액터 기반 거래 플랫폼의 축소판이다. 실제 시스템에서는 여기에 영속화, 리스크 체크, 재시도, 재연결, 관측성, 스냅샷 복구가 추가되지만, bounded 채널로 backpressure를 전파하고 Sender drop으로 graceful shutdown을 조정하는 뼈대는 동일하다."
+
+[[docs]]
+title = "Tokio Tutorial - Channels"
+url = "https://tokio.rs/tokio/tutorial/channels"
+
+[[docs]]
+title = "Tokio Tutorial - Graceful Shutdown"
+url = "https://tokio.rs/tokio/tutorial/graceful-shutdown"
+
+[[docs]]
+title = "tokio::sync::broadcast"
+url = "https://docs.rs/tokio/latest/tokio/sync/broadcast/index.html"
+
+[[docs]]
+title = "tokio::sync::mpsc"
+url = "https://docs.rs/tokio/latest/tokio/sync/mpsc/index.html"

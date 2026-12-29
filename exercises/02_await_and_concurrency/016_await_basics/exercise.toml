@@ -1,0 +1,41 @@
+id = "016"
+slug = "await_basics"
+title = "await 기본 사용"
+chapter = "02"
+chapter_title = "Await and Concurrency"
+chapter_dir = "02_await_and_concurrency"
+difficulty = "Beginner"
+kind = "Implementation"
+time_minutes = 3
+objective = "async fn이 반환한 Future를 await해 값을 꺼내고, 그 값을 조합한다."
+theory = "async fn value(n)을 호출하면 Future가 만들어지고, .await가 그 Output을 꺼낸다. 여러 번 호출하면 각각 독립적인 Future가 만들어진다. 여기서는 value(1), value(2), value(3)을 await해 결과를 Vec으로 모은다."
+apis = [".await", "Vec", "async fn"]
+requirements = ["value(1), value(2), value(3)을 각각 await하시오.", "그 결과를 순서대로 담은 Vec<i32>를 반환하시오."]
+constraints = ["함수 시그니처와 value 함수를 변경하지 마시오."]
+manual_review = ["value를 실제로 await했는지 확인한다. 상수 Vec을 반환해도 동작 테스트는 통과한다."]
+tests = ["awaits_in_order", "returns_doubled_values", "does_not_share_futures"]
+hints = ["value를 호출하면 Future가 나온다. 그 Future에 .await를 붙이면 i32가 나온다.", "let one = value(1).await; 처럼 세 번 나누어 await하고 vec![one, two, three]로 모은다.", "1) one = value(1).await 2) two = value(2).await 3) three = value(3).await 4) vec![one, two, three] 반환."]
+
+[after_solution]
+learned = "async fn 호출 결과에 .await를 붙여 Output을 꺼내고, 여러 결과를 조합하는 기본 흐름을 익혔다."
+why = "value(1), value(2), value(3)은 각각 별도의 Future를 만든다. 세 await가 순서대로 완료되며 2, 4, 6을 반환한다."
+compiler = "value(n).await의 타입은 i32다. vec! 매크로는 세 i32를 Vec<i32>로 만든다."
+runtime = "value Future는 첫 poll에서 즉시 Ready(n*2)를 반환하므로 런타임은 세 번 연속 폴링하고 끝낸다."
+mistakes = ["value(1).await를 세미콜론 없이 쓰지 않아 값을 잃는 경우", "서로 다른 호출을 하나의 Future로 착각하는 경우"]
+real_world = "DB에서 여러 설정 값을 읽어 조합하는 초기화 코드처럼, await 결과를 순서대로 조합하는 패턴은 어디에나 있다. 다만 독립적인 호출이라면 다음 문제처럼 동시에 실행하는 편이 낫다."
+
+[[docs]]
+title = "tokio::join!"
+url = "https://docs.rs/tokio/latest/tokio/macro.join.html"
+
+[[docs]]
+title = "tokio::try_join!"
+url = "https://docs.rs/tokio/latest/tokio/macro.try_join.html"
+
+[[docs]]
+title = "tokio::time::sleep"
+url = "https://docs.rs/tokio/latest/tokio/time/fn.sleep.html"
+
+[[docs]]
+title = "Tokio Tutorial - Spawning (join!)"
+url = "https://tokio.rs/tokio/tutorial/spawning"

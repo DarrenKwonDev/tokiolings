@@ -1,0 +1,41 @@
+id = "050"
+slug = "lock_contention_sharding"
+title = "Lock Contention과 Sharding"
+chapter = "06"
+chapter_title = "Shared State"
+chapter_dir = "06_shared_state"
+difficulty = "Advanced"
+kind = "Implementation"
+time_minutes = 12
+objective = "키를 여러 shard의 Mutex<HashMap<u64, u64>>로 분산하는 ShardedCounter를 구현해 경합을 줄인다."
+theory = "하나의 Mutex<HashMap>에 모든 키를 몰아넣으면 서로 다른 키를 갱신하는 태스크도 같은 lock을 기다린다(lock contention). Sharding은 key % shard_count로 키 공간을 N개의 독립적인 Mutex로 나누어 서로 다른 shard의 갱신이 병렬로 진행되게 한다. 대신 total()처럼 전체를 읽는 연산은 모든 shard를 순회해야 한다."
+apis = ["Vec<Mutex<HashMap<u64, u64>>>", "HashMap::entry", "hash sharding"]
+requirements = ["new(shards)는 shards개의 shard를 만들되, 0이면 1개로 처리하시오.", "add(key, delta)는 key가 속한 shard의 HashMap에서 해당 key 값을 delta만큼 증가시키시오.", "get(key)는 해당 shard에서 key 값을 반환하시오(없으면 0).", "total()은 모든 shard의 값 합을 반환하시오.", "shard_count()는 실제 shard 수를 반환하시오."]
+constraints = ["함수 시그니처와 공개 메서드를 변경하지 마시오.", "add와 get은 같은 key -> 같은 shard 매핑을 사용해야 하시오."]
+manual_review = []
+tests = ["new_with_zero_shards_uses_one", "routes_keys_to_shards", "zero_delta_and_missing_keys", "concurrent_adds_preserve_totals"]
+hints = ["각 shard는 독립적인 Mutex<HashMap<u64, u64>>다. key를 shard 개수로 나눈 나머지로 shard를 고르면 add와 get이 같은 shard를 보게 된다.", "new에서는 shards.max(1)개의 Mutex<HashMap>을 만든다. add는 let index = key as usize % self.shards.len(); 로 shard를 고르고 entry(key).or_insert(0)에 delta를 더한다. total은 모든 shard의 values().sum()을 합산한다.", "1) shards: Vec<Mutex<HashMap<u64,u64>>> 2) new(count=max(1,shards)) 3) add/get: index=key%len 4) add는 entry+delta, get은 copied().unwrap_or(0) 5) total은 각 shard lock 후 합산."]
+
+[after_solution]
+learned = "Sharding이 키 공간을 독립적인 lock 단위로 나누어 서로 다른 키의 갱신이 같은 lock을 기다리지 않게 만든다는 것을 익혔다."
+why = "add와 get이 동일한 key % shard_count 매핑을 사용하므로 각 키는 항상 같은 shard에서 읽고 쓴다. 서로 다른 shard의 연산은 서로 다른 Mutex를 잡으므로 병렬로 진행될 수 있고, total은 모든 shard를 순회해 합을 구한다."
+compiler = "ShardedCounter는 Vec<Mutex<HashMap<u64,u64>>>를 소유하며 Send+Sync다. Arc<ShardedCounter>로 여러 태스크에 공유해 tokio::spawn할 수 있다."
+runtime = "같은 shard에 속한 키끼리는 여전히 경합하지만 다른 shard끼리는 독립적이다. total()은 모든 shard를 순서대로 잠그므로 동시 갱신과 겹치면 일시적으로 일관성이 약할 수 있다(강한 스냅샷이 필요하면 모든 lock을 한 번에 잡아야 한다)."
+mistakes = ["add와 get에서 서로 다른 shard 매핑을 사용하는 경우", "shards == 0일 때 0으로 나누어 panic하는 경우", "shard 수를 너무 크게 잡아 메모리와 total() 비용을 키우는 경우", "total()이 강한 스냅샷을 보장한다고 가정하는 경우"]
+real_world = "고빈도 카운터, 주문 ID 풀, 심볼별 통계처럼 키별로 독립적인 상태를 고성능으로 갱신할 때 샤딩을 사용한다. DashMap 같은 라이브러리도 내부적으로 shard별 lock을 사용한다."
+
+[[docs]]
+title = "Tokio Tutorial - Shared State"
+url = "https://tokio.rs/tokio/tutorial/shared-state"
+
+[[docs]]
+title = "tokio::sync::Mutex"
+url = "https://docs.rs/tokio/latest/tokio/sync/struct.Mutex.html"
+
+[[docs]]
+title = "tokio::sync::RwLock"
+url = "https://docs.rs/tokio/latest/tokio/sync/struct.RwLock.html"
+
+[[docs]]
+title = "std::sync::Mutex"
+url = "https://doc.rust-lang.org/std/sync/struct.Mutex.html"

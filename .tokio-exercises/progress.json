@@ -1,0 +1,64 @@
+{
+  "current": "001",
+  "exercises": {
+    "001": {
+      "status": "in_progress",
+      "attempts": 6,
+      "hints_used": [],
+      "last_tests": [
+        {
+          "name": "returns_expected_value",
+          "passed": false
+        },
+        {
+          "name": "runs_on_another_thread",
+          "passed": false
+        },
+        {
+          "name": "repeatable",
+          "passed": false
+        }
+      ],
+      "last_result": "compile_error",
+      "source_hash": null,
+      "updated_at": 1798524923,
+      "solution_viewed": false,
+      "completed_at": null
+    },
+    "002": {
+      "status": "not_started",
+      "attempts": 0,
+      "hints_used": [],
+      "last_tests": [],
+      "last_result": null,
+      "source_hash": null,
+      "updated_at": null,
+      "solution_viewed": false,
+      "completed_at": null
+    },
+    "003": {
+      "status": "in_progress",
+      "attempts": 2,
+      "hints_used": [],
+      "last_tests": [
+        {
+          "name": "returns_original_text",
+          "passed": false
+        },
+        {
+          "name": "runs_on_worker_thread",
+          "passed": false
+        },
+        {
+          "name": "handles_unicode",
+          "passed": false
+        }
+      ],
+      "last_result": "compile_error",
+      "source_hash": null,
+      "updated_at": 1798459477,
+      "solution_viewed": false,
+      "completed_at": null
+    }
+  }
+}

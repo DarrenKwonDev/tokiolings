@@ -85,6 +85,11 @@ fn auto_pull_enabled(root: &Path) -> bool {
         .unwrap_or(false)
 }
 
+/// True when this clone has opted into both auto push and auto pull.
+pub fn auto_enabled(root: &Path) -> bool {
+    auto_push_enabled(root) && auto_pull_enabled(root)
+}
+
 fn is_child_process() -> bool {
     std::env::var_os(CHILD_ENV).is_some()
 }

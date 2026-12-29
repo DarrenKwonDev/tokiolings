@@ -110,16 +110,14 @@ git clone https://github.com/DarrenKwonDev/tokiolings.git
 cd tokiolings
 cargo build
 
-# 다른 컴퓨터에서 이어서 하기: 원격 progress가 더 최신이면 watch 시작 시 자동 복원된다.
-cargo run -- watch
-
-# 명시적으로 동기화하기
+# 다른 컴퓨터에서 이어서 하기 (1회): 원격 progress에서 진행도/소스 복원 + 자동 동기화 켜기
 cargo run -- sync          # 최신 쪽 기준(원격이 더 최신이면 pull, 로컬이 더 최신이면 push)
 cargo run -- sync --pull   # 원격 progress 강제 복원 (로컬 파일은 backups/pull_*에 백업)
 cargo run -- sync --push   # 로컬 진행도/소스를 원격 progress에 강제 저장
+cargo run -- sync --enable-auto   # 이 clone에서 자동 저장/복원 켜기 (로컬 전용)
 
-# 이 복사본에서 자동 저장/복원 켜기 (로컬 전용, git에 커밋되지 않음)
-cargo run -- sync --enable-auto
+# 이후에는 watch만 실행하면 된다. 시작 시 원격이 더 최신이면 자동 복원, 저장 시 자동 push.
+cargo run -- watch
 ```
 
 - `sync --enable-auto`를 켜면 **진행도가 저장될 때마다**(채점/힌트/스킵/정답 열람/리셋 등) 백그라운드 자식 프로세스가 `progress` 브랜치에 커밋 + push한다. `watch`/대화형 모드 시작 시에는 원격 `progress`가 더 최신이면 먼저 복원한다.

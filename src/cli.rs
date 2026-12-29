@@ -978,8 +978,13 @@ pub fn run() -> i32 {
         }
         return match sync::run_sync(&root, mode) {
             Ok(msg) => {
-                if !quiet && !msg.is_empty() {
-                    println!("{msg}");
+                if !quiet {
+                    if !msg.is_empty() {
+                        println!("{msg}");
+                    }
+                    if !sync::auto_enabled(&root) {
+                        println!("팁: 이 clone에서 진행도 자동 저장/복원을 켜려면 `cargo run -- sync --enable-auto`를 실행하세요.");
+                    }
                 }
                 0
             }

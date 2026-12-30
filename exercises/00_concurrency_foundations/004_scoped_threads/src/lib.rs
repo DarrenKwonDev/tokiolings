@@ -22,5 +22,5 @@ pub fn scoped_sum(values: &[i64]) -> i64 {
         h1.join().unwrap() + h2.join().unwrap()
     });
 
-    handle.join().wrap()
+    handle.join().unwrap()
 }

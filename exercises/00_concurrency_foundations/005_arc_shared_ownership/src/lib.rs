@@ -35,6 +35,7 @@ pub fn count_valid_orders(batch: OrderBatch, thread_count: usize) -> usize {
                 .filter(|o| batch.whitelist.contains(*o))
                 .count()
         });
+        handles.push(handle);
     }
 
     todo!()

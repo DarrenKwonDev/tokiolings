@@ -28,4 +28,6 @@ pub fn concurrent_counter(increments: usize, threads: usize) -> usize {
             data += increments;
         }));
     }
+
+    handles.into_iter().map(|h| h.join());
 }

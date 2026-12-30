@@ -12,12 +12,28 @@
 //! - 함수 시그니처를 변경하지 마시오.
 //! - 데이터 Vec<String>을 스레드마다 복제하지 마시오.
 
-use std::{sync::Arc, thread};
+use std::sync::Arc;
+use std::thread;
 
 pub fn spawn_readers(data: Vec<String>, thread_count: usize) -> (Vec<usize>, usize) {
     let shared = Arc::new(data);
 
+    // 스레드에 넘길 Arc 핸들을 먼저 모두 만들어 둔다.
+    let mut workers = Vec::with_capacity(thread_count);
     for _ in 0..thread_count {
-        thread::spawn(move || {})
+        workers.push(Arc::clone(&shared));
     }
+    let owners = Arc::strong_count(&shared);
+
+    let mut handles = Vec::with_capacity(thread_count);
+    for worker in workers {
+        handles.push(thread::spawn(move || worker.len()));
+    }
+
+    let mut lengths = Vec::with_capacity(thread_count);
+    for handle in handles {
+        lengths.push(handle.join().expect("reader thread panicked"));
+    }
+
+    (lengths, owners)
 }

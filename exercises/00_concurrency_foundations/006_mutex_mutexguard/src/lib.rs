@@ -19,12 +19,13 @@ use std::{
 
 pub fn concurrent_counter(increments: usize, threads: usize) -> usize {
     let shared = Arc::new(Mutex::new(0 as usize));
+    let handles = Vec::with_capacity(threads);
 
     for i in 0..threads {
         let cnt = shared.clone();
-        thread::spawn(move || {
+        handles.push(thread::spawn(move || {
             let data = cnt.lock();
             data += increments;
-        })
+        }));
     }
 }

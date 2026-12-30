@@ -19,4 +19,6 @@ async fn record(counter: Arc<AtomicUsize>) -> usize {
     counter.fetch_add(1, Ordering::SeqCst) + 1
 }
 
-pub async fn run_lazy(counter: Arc<AtomicUsize>, run: bool) -> usize {}
+pub async fn run_lazy(counter: Arc<AtomicUsize>, run: bool) -> usize {
+    0
+}

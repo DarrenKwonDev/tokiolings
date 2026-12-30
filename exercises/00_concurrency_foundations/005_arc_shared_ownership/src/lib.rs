@@ -18,9 +18,9 @@ pub fn spawn_readers(data: Vec<String>, thread_count: usize) -> (Vec<usize>, usi
     let shared = Arc::new(data);
     let mut handles = Vec::with_capacity(thread_count);
 
-    for i in 0..thread_count {
-        thread::spawn(|| {});
+    for _ in 0..thread_count {
+        let shared = Arc::clone(&shared);
+        handles.push(thread::spawn(move || shared.len()));
     }
-
-    todo!()
+    handles.iter().map(|hd| hd.join().unwrap());
 }

@@ -10,10 +10,10 @@
 //! 제약 조건
 //! - 호출한 스레드에서 직접 값을 만들어 반환하지 마시오.
 
-use std::thread::{self, ThreadId};
+use std::thread::{self, JoinHandle, ThreadId};
 
 pub fn compute_on_thread() -> (u64, ThreadId) {
-    let handle = thread::spawn(|| 42);
-    let res = h.join().unwrap();
-    (res, h)
+    let handle: JoinHandle<u64> = thread::spawn(|| 42);
+    let res = handle.join().unwrap(); // 여기서 handle을 소진함.
+                                      // (res as u64)
 }

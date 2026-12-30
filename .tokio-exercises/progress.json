@@ -2,15 +2,28 @@
   "current": "005",
   "exercises": {
     "001": {
-      "status": "not_started",
-      "attempts": 0,
+      "status": "needs_review",
+      "attempts": 14,
       "hints_used": [],
-      "last_tests": [],
-      "last_result": null,
-      "source_hash": null,
-      "updated_at": null,
+      "last_tests": [
+        {
+          "name": "returns_expected_value",
+          "passed": true
+        },
+        {
+          "name": "runs_on_another_thread",
+          "passed": true
+        },
+        {
+          "name": "repeatable",
+          "passed": true
+        }
+      ],
+      "last_result": "passed",
+      "source_hash": "05222557dc30865a",
+      "updated_at": 1798606623,
       "solution_viewed": false,
-      "completed_at": null
+      "completed_at": 1798604937
     },
     "002": {
       "status": "passed",
@@ -94,7 +107,7 @@
     },
     "005": {
       "status": "needs_review",
-      "attempts": 7,
+      "attempts": 8,
       "hints_used": [],
       "last_tests": [
         {
@@ -112,10 +125,10 @@
       ],
       "last_result": "compile_error",
       "source_hash": "2d1377d9ca95bdaa",
-      "updated_at": 1798609859,
+      "updated_at": 1798611025,
       "solution_viewed": false,
       "completed_at": 1798609009
     }
   },
-  "saved_at_ms": 1798610296310
+  "saved_at_ms": 1798611025587
 }

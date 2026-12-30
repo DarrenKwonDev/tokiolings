@@ -24,7 +24,6 @@ pub fn count_valid_orders(batch: OrderBatch, thread_count: usize) -> usize {
     let shared = Arc::new(batch);
 
     for _ in 0..thread_count {
-        // so what?
         thread::spawn(move || {})
     }
 

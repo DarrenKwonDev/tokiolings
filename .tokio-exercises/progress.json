@@ -128,7 +128,35 @@
       "updated_at": 1798611569,
       "solution_viewed": false,
       "completed_at": 1798609009
+    },
+    "006": {
+      "status": "in_progress",
+      "attempts": 2,
+      "hints_used": [],
+      "last_tests": [
+        {
+          "name": "single_thread",
+          "passed": false
+        },
+        {
+          "name": "multiple_threads_with_remainder",
+          "passed": false
+        },
+        {
+          "name": "many_increments",
+          "passed": false
+        },
+        {
+          "name": "zero_threads",
+          "passed": false
+        }
+      ],
+      "last_result": "compile_error",
+      "source_hash": null,
+      "updated_at": 1798611714,
+      "solution_viewed": false,
+      "completed_at": null
     }
   },
-  "saved_at_ms": 1798611666005
+  "saved_at_ms": 1798611714044
 }

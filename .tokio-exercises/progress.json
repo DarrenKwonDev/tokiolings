@@ -267,7 +267,7 @@
     },
     "011": {
       "status": "in_progress",
-      "attempts": 2,
+      "attempts": 3,
       "hints_used": [],
       "last_tests": [
         {
@@ -280,15 +280,15 @@
         },
         {
           "name": "stable_across_calls",
-          "passed": false
+          "passed": true
         }
       ],
-      "last_result": "compile_error",
+      "last_result": "failed",
       "source_hash": null,
-      "updated_at": 1798619073,
+      "updated_at": 1798619077,
       "solution_viewed": false,
       "completed_at": null
     }
   },
-  "saved_at_ms": 1798619073548
+  "saved_at_ms": 1798619077704
 }

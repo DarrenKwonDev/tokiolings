@@ -26,8 +26,14 @@ pub fn count_valid_orders(batch: OrderBatch, thread_count: usize) -> usize {
     for i in 0..thread_count {
         let batch = Arc::clone(&shared);
         let handle = thread::spawn(move || {
-            batch.orders.iter().skip(i).step_by(thread_count).filter(|o| batch.whitelist.contains(*o)).count()
-        })
+            batch
+                .orders
+                .iter()
+                .skip(i)
+                .step_by(thread_count)
+                .filter(|o| batch.whitelist.contains(*o))
+                .count()
+        });
     }
 
     todo!()

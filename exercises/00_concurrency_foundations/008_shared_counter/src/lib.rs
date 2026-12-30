@@ -14,7 +14,10 @@
 //! - 구조체의 공개 API(이름, 시그니처)를 변경하지 마시오.
 //! - Clone이 깊은 복사가 아니라 공유 핸들이 되도록 하시오.
 
-use std::sync::{Arc, Mutex};
+use std::{
+    sync::{Arc, Mutex},
+    thread,
+};
 
 #[derive(Clone, Default)]
 pub struct SharedCounter {
@@ -40,5 +43,11 @@ impl SharedCounter {
 }
 
 pub fn count_with_threads(threads: usize, per_thread: usize) -> usize {
-    todo!()
+    let counter = SharedCounter::new();
+    for _ in 0..threads {
+        let cloned = counter.inner.clone();
+        thread::spawn(|| {
+            cloned.increment(per_thread);
+        })
+    }
 }

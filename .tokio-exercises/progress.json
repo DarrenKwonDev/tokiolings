@@ -187,20 +187,20 @@
     },
     "008": {
       "status": "in_progress",
-      "attempts": 26,
+      "attempts": 27,
       "hints_used": [],
       "last_tests": [
         {
           "name": "new_starts_at_zero",
-          "passed": false
+          "passed": true
         },
         {
           "name": "increment_adds_amount",
-          "passed": false
+          "passed": true
         },
         {
           "name": "clones_share_state",
-          "passed": false
+          "passed": true
         },
         {
           "name": "counts_with_threads",
@@ -208,15 +208,15 @@
         },
         {
           "name": "boundary_values",
-          "passed": false
+          "passed": true
         }
       ],
-      "last_result": "compile_error",
+      "last_result": "failed",
       "source_hash": null,
-      "updated_at": 1798616119,
+      "updated_at": 1798616224,
       "solution_viewed": false,
       "completed_at": null
     }
   },
-  "saved_at_ms": 1798616119567
+  "saved_at_ms": 1798616224259
 }

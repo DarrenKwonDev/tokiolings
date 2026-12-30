@@ -15,14 +15,16 @@
 use std::thread;
 
 pub fn scoped_sum(values: &[i64]) -> i64 {
-    thread::scope(|s| {
+    let handle = thread::scope(|s| {
         let (l, r) = values.split_at(values.len() / 2);
-        let s = 0;
-        let ls = s.spawn(|| {
+        let h1 = s.spawn(|| {
             l.iter().sum();
         });
-        let rs = s.spawn(|| {
+        let h2 = s.spawn(|| {
             r.iter().sum();
         });
+        h1.join().unwrap() + h1.join().unwrap()
     });
+
+    handle.join().wrap()
 }

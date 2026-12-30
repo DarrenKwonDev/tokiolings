@@ -26,13 +26,26 @@
       "completed_at": 1798604937
     },
     "002": {
-      "status": "not_started",
-      "attempts": 0,
+      "status": "in_progress",
+      "attempts": 1,
       "hints_used": [],
-      "last_tests": [],
-      "last_result": null,
+      "last_tests": [
+        {
+          "name": "returns_closure_result",
+          "passed": false
+        },
+        {
+          "name": "executes_on_worker_thread",
+          "passed": false
+        },
+        {
+          "name": "different_closures",
+          "passed": false
+        }
+      ],
+      "last_result": "compile_error",
       "source_hash": null,
-      "updated_at": null,
+      "updated_at": 1798605091,
       "solution_viewed": false,
       "completed_at": null
     },
@@ -61,5 +74,5 @@
       "completed_at": null
     }
   },
-  "saved_at_ms": 1798604937625
+  "saved_at_ms": 1798605091467
 }

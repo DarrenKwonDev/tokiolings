@@ -24,10 +24,10 @@ pub fn concurrent_counter(increments: usize, threads: usize) -> usize {
 
     for i in 0..threads {
         let cnt = shared.clone();
-        handles.push(thread::spawn(move || {
+        let handle = thread::spawn(move || {
             let data = cnt.lock();
             data.and_then(|v| v.add(increments));
-        }));
+        });
     }
 
     // handles.into_iter().for_each(|h| h.join());

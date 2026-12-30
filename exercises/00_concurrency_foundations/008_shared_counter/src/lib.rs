@@ -29,7 +29,8 @@ impl SharedCounter {
     }
 
     pub fn increment(&self, amount: usize) {
-        todo!()
+        let x = self.inner.lock().unwrap() += amount;
+        x
     }
 
     pub fn value(&self) -> usize {

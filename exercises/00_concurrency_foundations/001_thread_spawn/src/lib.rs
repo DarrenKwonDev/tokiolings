@@ -13,7 +13,7 @@
 use std::thread::{self, ThreadId};
 
 pub fn compute_on_thread() -> (u64, ThreadId) {
-    let h = thread::spawn(|| 42);
+    let handle = thread::spawn(|| 42);
     let res = h.join().unwrap();
     (res, h)
 }

@@ -35,7 +35,7 @@ impl SharedCounter {
 
     pub fn value(&self) -> usize {
         let x = self.inner.lock().unwrap();
-        *x;
+        *x
     }
 }
 

@@ -17,8 +17,8 @@ use std::thread::{self};
 pub fn scoped_sum(values: &[i64]) -> i64 {
     let (l, r) = values.split_at(values.len() / 2);
     thread::scope(|s| {
-        let h1 = s.spawn(|| l.iter().sum());
-        let h2 = s.spawn(|| r.iter().sum());
+        let h1 = s.spawn(|| l.iter().sum::<i64>());
+        let h2 = s.spawn(|| r.iter().sum::<i64>());
         h1.join().unwrap() + h2.join().unwrap()
     })
 }

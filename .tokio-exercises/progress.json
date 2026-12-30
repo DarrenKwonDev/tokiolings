@@ -74,37 +74,37 @@
       "completed_at": 1798605954
     },
     "004": {
-      "status": "in_progress",
-      "attempts": 15,
+      "status": "passed",
+      "attempts": 16,
       "hints_used": [],
       "last_tests": [
         {
           "name": "empty_slice",
-          "passed": false
+          "passed": true
         },
         {
           "name": "single_element",
-          "passed": false
+          "passed": true
         },
         {
           "name": "even_and_odd_lengths",
-          "passed": false
+          "passed": true
         },
         {
           "name": "negative_values",
-          "passed": false
+          "passed": true
         },
         {
           "name": "borrowed_input_stays_usable",
-          "passed": false
+          "passed": true
         }
       ],
-      "last_result": "compile_error",
-      "source_hash": null,
-      "updated_at": 1798607502,
+      "last_result": "passed",
+      "source_hash": "60c50e0621479338",
+      "updated_at": 1798607591,
       "solution_viewed": false,
-      "completed_at": null
+      "completed_at": 1798607591
     }
   },
-  "saved_at_ms": 1798607502313
+  "saved_at_ms": 1798607591340
 }

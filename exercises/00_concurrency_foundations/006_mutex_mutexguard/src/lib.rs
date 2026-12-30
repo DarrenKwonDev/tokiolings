@@ -13,6 +13,7 @@
 //! - 원자적 타입(AtomicUsize)을 사용하지 말고 Mutex로 구현하시오.
 
 use std::{
+    ops::Add,
     sync::{Arc, Mutex},
     thread,
 };
@@ -25,7 +26,7 @@ pub fn concurrent_counter(increments: usize, threads: usize) -> usize {
         let cnt = shared.clone();
         handles.push(thread::spawn(move || {
             let data = cnt.lock();
-            data += increments;
+            data.and_then(|v| v.add(increments));
         }));
     }
 

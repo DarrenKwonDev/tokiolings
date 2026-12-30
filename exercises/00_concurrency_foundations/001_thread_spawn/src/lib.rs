@@ -13,7 +13,7 @@
 use std::thread::{self, JoinHandle, ThreadId};
 
 pub fn compute_on_thread() -> (u64, ThreadId) {
-    let handle: JoinHandle<u64> = thread::spawn(|| 42);
+    let handle = thread::spawn(|| (42, thread::current().id()));
     let res = handle.join().unwrap(); // 여기서 handle을 소진함.
-                                      // (res as u64)
+    res
 }

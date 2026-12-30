@@ -1,5 +1,5 @@
 {
-  "current": "002",
+  "current": "003",
   "exercises": {
     "001": {
       "status": "passed",
@@ -26,28 +26,28 @@
       "completed_at": 1798604937
     },
     "002": {
-      "status": "in_progress",
-      "attempts": 1,
+      "status": "passed",
+      "attempts": 2,
       "hints_used": [],
       "last_tests": [
         {
           "name": "returns_closure_result",
-          "passed": false
+          "passed": true
         },
         {
           "name": "executes_on_worker_thread",
-          "passed": false
+          "passed": true
         },
         {
           "name": "different_closures",
-          "passed": false
+          "passed": true
         }
       ],
-      "last_result": "compile_error",
-      "source_hash": null,
-      "updated_at": 1798605091,
+      "last_result": "passed",
+      "source_hash": "e8bb28ada07bd10f",
+      "updated_at": 1798605106,
       "solution_viewed": false,
-      "completed_at": null
+      "completed_at": 1798605106
     },
     "003": {
       "status": "in_progress",
@@ -74,5 +74,5 @@
       "completed_at": null
     }
   },
-  "saved_at_ms": 1798605091467
+  "saved_at_ms": 1798605106905
 }

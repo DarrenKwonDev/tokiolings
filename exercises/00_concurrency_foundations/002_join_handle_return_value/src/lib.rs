@@ -17,5 +17,7 @@ pub fn run_and_collect<F>(f: F) -> (i32, ThreadId)
 where
     F: FnOnce() -> i32 + Send + 'static,
 {
-    let res = thread::spawn(|| (f(), thread::current().id()));
+    let hd = thread::spawn(|| (f(), thread::current().id()));
+    let res = hd.join().unwrap();
+    res
 }

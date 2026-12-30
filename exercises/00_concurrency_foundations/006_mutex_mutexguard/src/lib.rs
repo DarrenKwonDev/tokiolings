@@ -28,6 +28,7 @@ pub fn concurrent_counter(increments: usize, threads: usize) -> usize {
             let data = cnt.lock();
             data.and_then(|v| v.add(increments));
         });
+        handles.push(handle);
     }
 
     // handles.into_iter().for_each(|h| h.join());

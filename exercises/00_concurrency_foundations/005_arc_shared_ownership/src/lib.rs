@@ -15,7 +15,7 @@
 use std::{sync::Arc, thread};
 
 pub fn spawn_readers(data: Vec<String>, thread_count: usize) -> (Vec<usize>, usize) {
-    let mut data = Arc::new(data);
+    let data = Arc::new(data);
 
     for i in 0..thread_count {
         thread::spawn(|| {});

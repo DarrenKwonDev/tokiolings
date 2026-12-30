@@ -28,7 +28,7 @@ pub fn concurrent_counter(increments: usize, threads: usize) -> usize {
     let base = increments / threads;
     let remainder = increments % threads;
 
-    for _ in 0..threads {
+    for idx in 0..threads {
         let counter = shared.clone();
         let count = base + usize::from(idx < remainder);
         let handle = thread::spawn(move || {

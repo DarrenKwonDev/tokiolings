@@ -49,7 +49,7 @@ pub fn count_with_threads(threads: usize, per_thread: usize) -> usize {
     for _ in 0..threads {
         let cloned = counter.clone();
         let hw = thread::spawn(move || {
-            counter.increment(per_thread);
+            cloned.increment(per_thread);
         });
         handles.push(hw);
     }

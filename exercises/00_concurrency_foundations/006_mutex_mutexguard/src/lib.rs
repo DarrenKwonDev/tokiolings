@@ -25,11 +25,15 @@ pub fn concurrent_counter(increments: usize, threads: usize) -> usize {
         return 0;
     }
 
+    let base = increments / threads;
+    let remainder = increments % threads;
+
     for _ in 0..threads {
-        let cnt = shared.clone();
+        let counter = shared.clone();
+        let count = base + usize::from(idx < remainder);
         let handle = thread::spawn(move || {
-            let mut guard = cnt.lock().unwrap();
-            *guard += 1;
+            let mut guard = counter.lock().unwrap();
+            *guard += count;
         });
         handles.push(handle);
     }

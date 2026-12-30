@@ -22,7 +22,7 @@ pub struct OrderBatch {
 
 pub fn count_valid_orders(batch: OrderBatch, thread_count: usize) -> usize {
     let shared = Arc::new(batch);
-    let handles = Vec::with_capacity(thread_count);
+    let mut handles = Vec::with_capacity(thread_count);
 
     for i in 0..thread_count {
         let batch = Arc::clone(&shared);

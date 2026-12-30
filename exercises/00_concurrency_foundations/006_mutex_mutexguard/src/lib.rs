@@ -31,7 +31,7 @@ pub fn concurrent_counter(increments: usize, threads: usize) -> usize {
         handles.push(handle);
     }
 
-    handles.into_iter().for_each(|h| h.join());
+    // handles.into_iter().for_each(|h| h.join().unwrap());
 
     3
 }

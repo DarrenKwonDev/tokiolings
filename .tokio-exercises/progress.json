@@ -72,7 +72,39 @@
       "updated_at": 1798605954,
       "solution_viewed": false,
       "completed_at": 1798605954
+    },
+    "004": {
+      "status": "in_progress",
+      "attempts": 2,
+      "hints_used": [],
+      "last_tests": [
+        {
+          "name": "empty_slice",
+          "passed": false
+        },
+        {
+          "name": "single_element",
+          "passed": false
+        },
+        {
+          "name": "even_and_odd_lengths",
+          "passed": false
+        },
+        {
+          "name": "negative_values",
+          "passed": false
+        },
+        {
+          "name": "borrowed_input_stays_usable",
+          "passed": false
+        }
+      ],
+      "last_result": "compile_error",
+      "source_hash": null,
+      "updated_at": 1798606976,
+      "solution_viewed": false,
+      "completed_at": null
     }
   },
-  "saved_at_ms": 1798606623611
+  "saved_at_ms": 1798606976913
 }

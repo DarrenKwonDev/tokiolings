@@ -47,7 +47,7 @@ pub fn count_with_threads(threads: usize, per_thread: usize) -> usize {
     let handles = Vec::with_capacity(threads);
 
     for _ in 0..threads {
-        let hw = thread::spawn(|| {
+        let hw = thread::spawn(move || {
             counter.increment(per_thread);
         });
         handles.push(hw);

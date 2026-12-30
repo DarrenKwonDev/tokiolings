@@ -20,7 +20,7 @@ use std::{
 
 pub fn concurrent_counter(increments: usize, threads: usize) -> usize {
     let shared = Arc::new(Mutex::new(0 as usize));
-    let mut handles = Vec::with_capacity(threads);s
+    let mut handles = Vec::with_capacity(threads);
 
     for _ in 0..threads {
         let cnt = shared.clone();

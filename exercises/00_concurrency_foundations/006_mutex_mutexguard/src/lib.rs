@@ -36,5 +36,5 @@ pub fn concurrent_counter(increments: usize, threads: usize) -> usize {
 
     handles.into_iter().for_each(|h| h.join().unwrap());
 
-    *shared.lock() as usize
+    shared.lock().unwrap()
 }

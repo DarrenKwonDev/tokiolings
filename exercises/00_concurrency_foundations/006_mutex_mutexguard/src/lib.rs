@@ -15,5 +15,5 @@
 use std::sync::{Arc, Mutex};
 
 pub fn concurrent_counter(increments: usize, threads: usize) -> usize {
-    let shared = Arc::new(Mutex::new(0));
+    let shared = Arc::new(Mutex::new(0 as usize));
 }

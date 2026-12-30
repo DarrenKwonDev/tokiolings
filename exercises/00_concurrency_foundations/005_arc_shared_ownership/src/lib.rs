@@ -38,5 +38,10 @@ pub fn count_valid_orders(batch: OrderBatch, thread_count: usize) -> usize {
         handles.push(handle);
     }
 
+    handles
+        .into_iter()
+        .map(|h| h.join().expect("panic"))
+        .sum::<usize>();
+
     todo!()
 }

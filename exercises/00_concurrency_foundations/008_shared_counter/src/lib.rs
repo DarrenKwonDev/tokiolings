@@ -54,7 +54,7 @@ pub fn count_with_threads(threads: usize, per_thread: usize) -> usize {
         handles.push(hw);
     }
 
-    handles.into_iter().for_each(|hw| hw.join());
+    handles.into_iter().for_each(|hw| hw.join().unwrap());
 
     counter.value()
 }

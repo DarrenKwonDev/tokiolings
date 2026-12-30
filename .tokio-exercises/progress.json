@@ -159,7 +159,7 @@
     },
     "007": {
       "status": "in_progress",
-      "attempts": 1,
+      "attempts": 2,
       "hints_used": [],
       "last_tests": [
         {
@@ -181,10 +181,10 @@
       ],
       "last_result": "failed",
       "source_hash": null,
-      "updated_at": 1798613961,
+      "updated_at": 1798614032,
       "solution_viewed": false,
       "completed_at": null
     }
   },
-  "saved_at_ms": 1798613961312
+  "saved_at_ms": 1798614032728
 }

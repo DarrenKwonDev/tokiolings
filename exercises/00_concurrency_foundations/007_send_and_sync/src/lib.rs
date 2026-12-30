@@ -26,7 +26,7 @@ pub struct SendSyncAnswers {
 
 pub fn answers() -> SendSyncAnswers {
     SendSyncAnswers {
-        rc_send: true,
+        rc_send: false,
         rc_sync: true,
         cell_send: true,
         cell_sync: false,

@@ -106,16 +106,29 @@
       "completed_at": 1798607591
     },
     "005": {
-      "status": "not_started",
-      "attempts": 0,
+      "status": "in_progress",
+      "attempts": 1,
       "hints_used": [],
-      "last_tests": [],
-      "last_result": null,
+      "last_tests": [
+        {
+          "name": "shares_ownership_across_threads",
+          "passed": false
+        },
+        {
+          "name": "zero_threads",
+          "passed": false
+        },
+        {
+          "name": "empty_data",
+          "passed": false
+        }
+      ],
+      "last_result": "failed",
       "source_hash": null,
-      "updated_at": null,
+      "updated_at": 1798608781,
       "solution_viewed": false,
       "completed_at": null
     }
   },
-  "saved_at_ms": 1798608779911
+  "saved_at_ms": 1798608781242
 }

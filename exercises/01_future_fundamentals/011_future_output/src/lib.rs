@@ -30,5 +30,12 @@ async fn halted() -> bool {
 }
 
 pub async fn fetch_snapshot() -> QuoteSnapshot {
-    todo!()
+    let price = last_price().await;
+    let symbol = symbol().await;
+    let halted = halted().await;
+    QuoteSnapshot {
+        price,
+        symbol,
+        halted,
+    }
 }

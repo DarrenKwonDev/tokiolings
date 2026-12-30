@@ -264,7 +264,31 @@
       "updated_at": 1798618296,
       "solution_viewed": false,
       "completed_at": 1798618173
+    },
+    "011": {
+      "status": "in_progress",
+      "attempts": 1,
+      "hints_used": [],
+      "last_tests": [
+        {
+          "name": "collects_outputs_in_order",
+          "passed": false
+        },
+        {
+          "name": "awaits_actual_values",
+          "passed": false
+        },
+        {
+          "name": "stable_across_calls",
+          "passed": true
+        }
+      ],
+      "last_result": "failed",
+      "source_hash": null,
+      "updated_at": 1798618746,
+      "solution_viewed": false,
+      "completed_at": null
     }
   },
-  "saved_at_ms": 1798618466499
+  "saved_at_ms": 1798618746414
 }

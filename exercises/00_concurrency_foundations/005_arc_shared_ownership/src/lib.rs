@@ -37,6 +37,7 @@ pub fn count_valid_orders(batch: OrderBatch, thread_count: usize) -> usize {
         });
         handles.push(handle);
     }
+    handles.iter().for_each(|h| h.join().unwrap());
 
     todo!()
 }

@@ -20,5 +20,7 @@ async fn record(counter: Arc<AtomicUsize>) -> usize {
 }
 
 pub async fn run_lazy(counter: Arc<AtomicUsize>, run: bool) -> usize {
-    todo!()
+    if run {
+        record(counter).await?
+    }
 }

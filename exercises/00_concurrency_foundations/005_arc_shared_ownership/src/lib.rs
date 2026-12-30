@@ -12,8 +12,14 @@
 //! - 함수 시그니처를 변경하지 마시오.
 //! - 데이터 Vec<String>을 스레드마다 복제하지 마시오.
 
-use std::sync::Arc;
+use std::{sync::Arc, thread};
 
 pub fn spawn_readers(data: Vec<String>, thread_count: usize) -> (Vec<usize>, usize) {
+    let mut data = Arc::new(data);
+
+    for i in 0..thread_count {
+        thread::spawn(|| {});
+    }
+
     todo!()
 }

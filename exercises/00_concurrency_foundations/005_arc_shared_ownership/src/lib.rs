@@ -23,9 +23,11 @@ pub struct OrderBatch {
 pub fn count_valid_orders(batch: OrderBatch, thread_count: usize) -> usize {
     let shared = Arc::new(batch);
 
-    for _ in 0..thread_count {
+    for i in 0..thread_count {
         let batch = Arc::clone(&shared);
-        thread::spawn(move || {})
+        let handle = thread::spawn(move || {
+            batch.orders.iter().skip(i).step_by(thread_count).filter(|o| batch.whitelist.contains(*o)).count()
+        })
     }
 
     todo!()

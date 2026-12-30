@@ -243,28 +243,28 @@
     },
     "010": {
       "status": "in_progress",
-      "attempts": 4,
+      "attempts": 5,
       "hints_used": [],
       "last_tests": [
         {
           "name": "not_awaited_future_is_not_executed",
-          "passed": true
+          "passed": false
         },
         {
           "name": "awaited_future_executes_once",
-          "passed": true
+          "passed": false
         },
         {
           "name": "separate_calls_are_independent",
           "passed": false
         }
       ],
-      "last_result": "failed",
+      "last_result": "compile_error",
       "source_hash": null,
-      "updated_at": 1798617830,
+      "updated_at": 1798617875,
       "solution_viewed": false,
       "completed_at": null
     }
   },
-  "saved_at_ms": 1798617830466
+  "saved_at_ms": 1798617875455
 }

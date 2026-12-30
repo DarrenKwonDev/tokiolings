@@ -23,6 +23,6 @@ pub async fn run_lazy(counter: Arc<AtomicUsize>, run: bool) -> usize {
     if run {
         record(counter).await
     } else {
-        0
+        counter.await
     }
 }

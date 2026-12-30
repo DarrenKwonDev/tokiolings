@@ -22,6 +22,10 @@ pub fn concurrent_counter(increments: usize, threads: usize) -> usize {
     let shared = Arc::new(Mutex::new(0 as usize));
     let mut handles = Vec::with_capacity(threads);
 
+    if threads == 0 {
+        return 0;
+    }
+
     for _ in 0..threads {
         let cnt = shared.clone();
         let handle = thread::spawn(move || {

@@ -23,7 +23,9 @@ pub struct SharedCounter {
 
 impl SharedCounter {
     pub fn new() -> Self {
-        todo!()
+        Self {
+            inner: Arc::new(Mutex::new(0)),
+        }
     }
 
     pub fn increment(&self, amount: usize) {

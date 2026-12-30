@@ -184,7 +184,39 @@
       "updated_at": 1798614156,
       "solution_viewed": false,
       "completed_at": 1798614156
+    },
+    "008": {
+      "status": "in_progress",
+      "attempts": 1,
+      "hints_used": [],
+      "last_tests": [
+        {
+          "name": "new_starts_at_zero",
+          "passed": false
+        },
+        {
+          "name": "increment_adds_amount",
+          "passed": false
+        },
+        {
+          "name": "clones_share_state",
+          "passed": false
+        },
+        {
+          "name": "counts_with_threads",
+          "passed": false
+        },
+        {
+          "name": "boundary_values",
+          "passed": false
+        }
+      ],
+      "last_result": "failed",
+      "source_hash": null,
+      "updated_at": 1798614391,
+      "solution_viewed": false,
+      "completed_at": null
     }
   },
-  "saved_at_ms": 1798614205197
+  "saved_at_ms": 1798614391990
 }

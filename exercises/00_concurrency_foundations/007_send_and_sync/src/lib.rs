@@ -25,5 +25,13 @@ pub struct SendSyncAnswers {
 }
 
 pub fn answers() -> SendSyncAnswers {
-    todo!()
+    SendSyncAnswers {
+        rc_send: true,
+        rc_sync: true,
+        cell_send: true,
+        cell_sync: false,
+        arc_mutex_send: true,
+        arc_mutex_sync: true,
+        mutex_guard_send: true,
+    }
 }

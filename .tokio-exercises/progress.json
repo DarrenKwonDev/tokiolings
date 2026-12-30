@@ -156,7 +156,35 @@
       "updated_at": 1798612967,
       "solution_viewed": false,
       "completed_at": 1798612967
+    },
+    "007": {
+      "status": "in_progress",
+      "attempts": 1,
+      "hints_used": [],
+      "last_tests": [
+        {
+          "name": "rc_answers",
+          "passed": false
+        },
+        {
+          "name": "cell_answers",
+          "passed": true
+        },
+        {
+          "name": "arc_mutex_answers",
+          "passed": true
+        },
+        {
+          "name": "mutex_guard_answer",
+          "passed": false
+        }
+      ],
+      "last_result": "failed",
+      "source_hash": null,
+      "updated_at": 1798613961,
+      "solution_viewed": false,
+      "completed_at": null
     }
   },
-  "saved_at_ms": 1798613582074
+  "saved_at_ms": 1798613961312
 }

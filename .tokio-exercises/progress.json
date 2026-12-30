@@ -186,8 +186,8 @@
       "completed_at": 1798614156
     },
     "008": {
-      "status": "in_progress",
-      "attempts": 27,
+      "status": "passed",
+      "attempts": 28,
       "hints_used": [],
       "last_tests": [
         {
@@ -204,19 +204,19 @@
         },
         {
           "name": "counts_with_threads",
-          "passed": false
+          "passed": true
         },
         {
           "name": "boundary_values",
           "passed": true
         }
       ],
-      "last_result": "failed",
-      "source_hash": null,
-      "updated_at": 1798616224,
+      "last_result": "passed",
+      "source_hash": "400eb2143f2ec6f4",
+      "updated_at": 1798616230,
       "solution_viewed": false,
-      "completed_at": null
+      "completed_at": 1798616230
     }
   },
-  "saved_at_ms": 1798616224259
+  "saved_at_ms": 1798616230432
 }

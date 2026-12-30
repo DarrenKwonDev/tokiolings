@@ -1,30 +1,41 @@
 //! Exercise 021 - tokio::try_join!
 //!
 //! 학습 목표
-//! try_join!으로 Result Future들을 동시에 실행하고, 첫 오류가 나면 나머지가 취소되어 빨리 반환됨을 확인한다.
+//! tokio::try_join!으로 가격과 포지션 조회를 동시에 실행하고, 첫 오류가 나면 나머지를 기다리지 않고 반환한다.
 //!
 //! 요구사항
-//! 1. delayed(a_ms, a)와 delayed(b_ms, b)를 try_join!으로 동시에 실행하시오.
-//! 2. 성공하면 Ok((a값, b값)), 실패하면 첫 Err를 반환하되, 경과한 가상 시간 ms와 함께 반환하시오.
-//! 3. 두 호출이 모두 성공하면 더 오래 걸리는 쪽 시간만 경과해야 하시오.
+//! 1. fetch_price(symbol)과 fetch_position(account)을 tokio::try_join!으로 동시에 실행하시오.
+//! 2. 둘 다 성공하면 Ok((가격, 포지션 수량))을 반환하시오.
+//! 3. 어느 한쪽이 Err이면 그 Err를 반환하고, 늦게 끝나는 다른 조회는 기다리지 마시오.
 //!
 //! 제약 조건
-//! - 함수 시그니처와 delayed 함수를 변경하지 마시오.
+//! - 함수 시그니처와 fetch_price, fetch_position 함수를 변경하지 마시오.
 
-use tokio::time::{sleep, Duration, Instant};
+use tokio::time::{sleep, Duration};
 
-pub type PairResult = Result<(i32, i32), &'static str>;
-
-async fn delayed(ms: u64, value: PairResult) -> Result<i32, &'static str> {
-    sleep(Duration::from_millis(ms)).await;
-    value.map(|(a, _)| a)
+async fn fetch_price(symbol: &str) -> Result<i64, &'static str> {
+    sleep(Duration::from_millis(100)).await;
+    match symbol {
+        "BTC" => Ok(100_000),
+        "ETH" => Ok(5_000),
+        "SOL" => Ok(200),
+        _ => Err("unknown symbol"),
+    }
 }
 
-pub async fn try_collect(
-    a_ms: u64,
-    a: PairResult,
-    b_ms: u64,
-    b: PairResult,
-) -> (PairResult, u64) {
+async fn fetch_position(account: &str) -> Result<i64, &'static str> {
+    sleep(Duration::from_millis(250)).await;
+    match account {
+        "alice" => Ok(3),
+        "bob" => Ok(0),
+        "frozen" => Err("account frozen"),
+        _ => Err("unknown account"),
+    }
+}
+
+pub async fn load_order_ticket(
+    symbol: &str,
+    account: &str,
+) -> Result<(i64, i64), &'static str> {
     todo!()
 }

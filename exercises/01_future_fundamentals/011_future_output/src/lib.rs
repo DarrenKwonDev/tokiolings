@@ -1,27 +1,34 @@
 //! Exercise 011 - Future의 Output
 //!
 //! 학습 목표
-//! 서로 다른 Output 타입을 가진 Future들을 await해 하나의 튜플로 수집한다.
+//! 서로 다른 Output 타입을 가진 async fn들을 await해 QuoteSnapshot으로 조합한다.
 //!
 //! 요구사항
-//! 1. number(), label(), flag()를 각각 await하시오.
-//! 2. 그 Output들을 (i32, &'static str, bool) 튜플로 반환하시오.
+//! 1. last_price(), symbol(), halted()를 각각 await하시오.
+//! 2. 그 Output들을 QuoteSnapshot { price, symbol, halted }로 조합해 반환하시오.
 //!
 //! 제약 조건
-//! - 함수 시그니처와 세 async fn을 변경하지 마시오.
+//! - 함수 시그니처와 세 async fn, QuoteSnapshot 정의를 변경하지 마시오.
 
-async fn number() -> i32 {
-    40 + 2
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct QuoteSnapshot {
+    pub price: i64,
+    pub symbol: &'static str,
+    pub halted: bool,
 }
 
-async fn label() -> &'static str {
-    "tokio"
+async fn last_price() -> i64 {
+    42_000
 }
 
-async fn flag() -> bool {
-    true
+async fn symbol() -> &'static str {
+    "SOL-PERP"
 }
 
-pub async fn collect_outputs() -> (i32, &'static str, bool) {
+async fn halted() -> bool {
+    false
+}
+
+pub async fn fetch_snapshot() -> QuoteSnapshot {
     todo!()
 }

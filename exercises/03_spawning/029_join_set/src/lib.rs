@@ -1,20 +1,43 @@
 //! Exercise 029 - JoinSet
 //!
 //! 학습 목표
-//! JoinSet에 태스크를 넣고 join_next로 완료되는 대로 결과를 수집한다.
+//! JoinSet으로 여러 시세 조회 태스크를 동시에 실행하고 완료되는 대로 결과를 수집한다.
 //!
 //! 요구사항
-//! 1. delays의 각 d마다 d 밀리초 sleep 후 d*10을 반환하는 태스크를 JoinSet에 spawn하시오.
-//! 2. join_next로 모든 결과를 수집하시오.
-//! 3. 수집한 값들과 경과 가상 시간(ms)을 반환하시오.
+//! 1. markets의 각 시장마다 fetch_ticker(market)를 실행하는 태스크를 JoinSet에 spawn하시오.
+//! 2. join_next로 모든 결과를 수집해 Vec<Ticker>로 반환하시오.
+//! 3. 빈 입력이면 빈 Vec을 반환하시오.
 //!
 //! 제약 조건
-//! - 함수 시그니처를 변경하지 마시오.
-//! - 완료 순서는 보장되지 않으므로 정렬은 테스트에서 처리한다.
+//! - 함수 시그니처와 Ticker, fetch_ticker 정의를 변경하지 마시오.
+//! - 완료 순서는 보장되지 않으므로 반환 순서를 가정하지 마시오.
 
 use tokio::task::JoinSet;
-use tokio::time::{sleep, Duration, Instant};
+use tokio::time::{sleep, Duration};
 
-pub async fn join_set_delays(delays: Vec<u64>) -> (Vec<u64>, u64) {
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Ticker {
+    pub market: String,
+    pub last: i64,
+}
+
+async fn fetch_ticker(market: String) -> Ticker {
+    let delay_ms = match market.as_str() {
+        "BTC" => 30,
+        "ETH" => 10,
+        "SOL" => 20,
+        _ => 0,
+    };
+    sleep(Duration::from_millis(delay_ms)).await;
+    let last = match market.as_str() {
+        "BTC" => 100_000,
+        "ETH" => 5_000,
+        "SOL" => 200,
+        _ => 0,
+    };
+    Ticker { market, last }
+}
+
+pub async fn fetch_all_tickers(markets: Vec<String>) -> Vec<Ticker> {
     todo!()
 }

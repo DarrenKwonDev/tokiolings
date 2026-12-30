@@ -131,7 +131,7 @@
     },
     "006": {
       "status": "in_progress",
-      "attempts": 27,
+      "attempts": 29,
       "hints_used": [],
       "last_tests": [
         {
@@ -148,15 +148,15 @@
         },
         {
           "name": "zero_threads",
-          "passed": true
+          "passed": false
         }
       ],
-      "last_result": "failed",
+      "last_result": "compile_error",
       "source_hash": null,
-      "updated_at": 1798612569,
+      "updated_at": 1798612599,
       "solution_viewed": false,
       "completed_at": null
     }
   },
-  "saved_at_ms": 1798612569181
+  "saved_at_ms": 1798612599027
 }

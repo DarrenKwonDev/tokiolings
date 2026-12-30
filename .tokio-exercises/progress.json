@@ -107,7 +107,7 @@
     },
     "005": {
       "status": "in_progress",
-      "attempts": 3,
+      "attempts": 4,
       "hints_used": [],
       "last_tests": [
         {
@@ -123,12 +123,12 @@
           "passed": false
         }
       ],
-      "last_result": "failed",
+      "last_result": "compile_error",
       "source_hash": null,
-      "updated_at": 1798608233,
+      "updated_at": 1798608334,
       "solution_viewed": false,
       "completed_at": null
     }
   },
-  "saved_at_ms": 1798608233778
+  "saved_at_ms": 1798608334175
 }

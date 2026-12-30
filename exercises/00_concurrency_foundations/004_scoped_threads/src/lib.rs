@@ -12,10 +12,10 @@
 //! - 함수 시그니처를 변경하지 마시오.
 //! - 입력 슬라이스를 복제하거나 소유권을 가져가지 마시오.
 
-use std::thread;
+use std::thread::{self, ScopedJoinHandle};
 
 pub fn scoped_sum(values: &[i64]) -> i64 {
-    let handle = thread::scope(|s| {
+    let handle: ScopedJoinHandle<i64> = thread::scope(|s| {
         let (l, r) = values.split_at(values.len() / 2);
         let h1 = s.spawn(|| l.iter().sum());
         let h2 = s.spawn(|| r.iter().sum());

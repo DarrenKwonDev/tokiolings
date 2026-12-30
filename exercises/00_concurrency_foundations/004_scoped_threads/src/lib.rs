@@ -16,7 +16,7 @@ use std::thread::{self, ScopedJoinHandle};
 
 pub fn scoped_sum(values: &[i64]) -> i64 {
     let (l, r) = values.split_at(values.len() / 2);
-    let handle: ScopedJoinHandle<i64> = thread::scope(|s| {
+    let handle: i64 = thread::scope(|s| {
         let h1 = s.spawn(|| l.iter().sum());
         let h2 = s.spawn(|| r.iter().sum());
         h1.join().unwrap() + h2.join().unwrap()

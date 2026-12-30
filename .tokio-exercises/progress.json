@@ -131,7 +131,7 @@
     },
     "006": {
       "status": "in_progress",
-      "attempts": 20,
+      "attempts": 21,
       "hints_used": [],
       "last_tests": [
         {
@@ -151,12 +151,12 @@
           "passed": false
         }
       ],
-      "last_result": "failed",
+      "last_result": "compile_error",
       "source_hash": null,
-      "updated_at": 1798612059,
+      "updated_at": 1798612178,
       "solution_viewed": false,
       "completed_at": null
     }
   },
-  "saved_at_ms": 1798612059963
+  "saved_at_ms": 1798612178209
 }

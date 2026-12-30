@@ -12,7 +12,7 @@
 //! - 함수 시그니처를 변경하지 마시오.
 //! - 입력 슬라이스를 복제하거나 소유권을 가져가지 마시오.
 
-use std::thread::{self, ScopedJoinHandle};
+use std::thread::{self};
 
 pub fn scoped_sum(values: &[i64]) -> i64 {
     let (l, r) = values.split_at(values.len() / 2);

@@ -26,7 +26,7 @@ pub fn concurrent_counter(increments: usize, threads: usize) -> usize {
         let cnt = shared.clone();
         let handle = thread::spawn(move || {
             let data = cnt.lock().unwrap();
-            data.and_then(|v| v.add(increments));
+            data.add(increments);
         });
         handles.push(handle);
     }

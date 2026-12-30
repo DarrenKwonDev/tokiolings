@@ -242,29 +242,29 @@
       "completed_at": 1798617184
     },
     "010": {
-      "status": "in_progress",
-      "attempts": 10,
+      "status": "passed",
+      "attempts": 11,
       "hints_used": [],
       "last_tests": [
         {
           "name": "not_awaited_future_is_not_executed",
-          "passed": false
+          "passed": true
         },
         {
           "name": "awaited_future_executes_once",
-          "passed": false
+          "passed": true
         },
         {
           "name": "separate_calls_are_independent",
-          "passed": false
+          "passed": true
         }
       ],
-      "last_result": "compile_error",
-      "source_hash": null,
-      "updated_at": 1798618127,
+      "last_result": "passed",
+      "source_hash": "76ec1a7d9990d391",
+      "updated_at": 1798618173,
       "solution_viewed": false,
-      "completed_at": null
+      "completed_at": 1798618173
     }
   },
-  "saved_at_ms": 1798618127306
+  "saved_at_ms": 1798618173217
 }

@@ -21,7 +21,7 @@ async fn record(counter: Arc<AtomicUsize>) -> usize {
 
 pub async fn run_lazy(counter: Arc<AtomicUsize>, run: bool) -> usize {
     if run {
-        record(counter).await;
+        record(counter.clone()).await;
     }
     counter.load(Ordering::SeqCst)
 }

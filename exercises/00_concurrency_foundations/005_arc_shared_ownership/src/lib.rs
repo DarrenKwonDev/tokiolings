@@ -6,7 +6,7 @@
 //! 요구사항
 //! 1. 데이터를 Arc로 감싸고 thread_count개의 스레드에 Arc::clone을 넘기시오.
 //! 2. 각 스레드는 공유 데이터의 길이를 반환하시오.
-//! 3. 스레드를 만들기 전에 thread_count개의 Arc::clone을 준비하고, 그 시점의 strong_count와 각 스레드의 반환값을 함께 반환하시오.
+//! 3. thread_count개의 Arc::clone을 모두 만든 직후(스레드를 spawn하기 전)에 Arc::strong_count로 읽은 값과 각 스레드의 반환값을 함께 반환하시오.
 //!
 //! 제약 조건
 //! - 함수 시그니처를 변경하지 마시오.

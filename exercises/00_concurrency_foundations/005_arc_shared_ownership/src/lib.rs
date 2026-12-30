@@ -12,7 +12,7 @@
 //! - 함수 시그니처를 변경하지 마시오.
 //! - OrderBatch나 내부 Vec<String>을 스레드마다 복제하지 마시오.
 
-use std::sync::Arc;
+use std::{sync::Arc, thread};
 
 /// 읽기 전용 주문 검증 배치. 여러 워커가 같은 인스턴스를 공유해서 읽는다.
 pub struct OrderBatch {
@@ -21,5 +21,12 @@ pub struct OrderBatch {
 }
 
 pub fn count_valid_orders(batch: OrderBatch, thread_count: usize) -> usize {
+    let shared = Arc::new(batch);
+
+    for _ in 0..thread_count {
+        // so what?
+        thread::spawn(move || {})
+    }
+
     todo!()
 }

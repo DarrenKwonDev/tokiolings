@@ -158,8 +158,8 @@
       "completed_at": 1798612967
     },
     "007": {
-      "status": "in_progress",
-      "attempts": 3,
+      "status": "passed",
+      "attempts": 4,
       "hints_used": [],
       "last_tests": [
         {
@@ -176,15 +176,15 @@
         },
         {
           "name": "mutex_guard_answer",
-          "passed": false
+          "passed": true
         }
       ],
-      "last_result": "failed",
-      "source_hash": null,
-      "updated_at": 1798614037,
+      "last_result": "passed",
+      "source_hash": "59f0957f64ff3fbf",
+      "updated_at": 1798614156,
       "solution_viewed": false,
-      "completed_at": null
+      "completed_at": 1798614156
     }
   },
-  "saved_at_ms": 1798614037341
+  "saved_at_ms": 1798614156203
 }

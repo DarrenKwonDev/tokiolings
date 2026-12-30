@@ -32,6 +32,6 @@ pub fn answers() -> SendSyncAnswers {
         cell_sync: false,
         arc_mutex_send: true,
         arc_mutex_sync: true,
-        mutex_guard_send: true,
+        mutex_guard_send: false,
     }
 }

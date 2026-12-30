@@ -44,7 +44,7 @@ impl SharedCounter {
 
 pub fn count_with_threads(threads: usize, per_thread: usize) -> usize {
     let counter = SharedCounter::new();
-    let handles = Vec::with_capacity(threads);
+    let mut handles = Vec::with_capacity(threads);
 
     for _ in 0..threads {
         let cloned = counter.clone();

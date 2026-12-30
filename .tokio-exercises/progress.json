@@ -266,29 +266,29 @@
       "completed_at": 1798618173
     },
     "011": {
-      "status": "in_progress",
-      "attempts": 3,
+      "status": "passed",
+      "attempts": 4,
       "hints_used": [],
       "last_tests": [
         {
-          "name": "collects_outputs_in_order",
-          "passed": false
+          "name": "builds_quote_snapshot",
+          "passed": true
         },
         {
-          "name": "awaits_actual_values",
-          "passed": false
+          "name": "assembles_expected_struct",
+          "passed": true
         },
         {
           "name": "stable_across_calls",
           "passed": true
         }
       ],
-      "last_result": "failed",
-      "source_hash": null,
-      "updated_at": 1798619077,
+      "last_result": "passed",
+      "source_hash": "e74f2393dce30ad2",
+      "updated_at": 1798619094,
       "solution_viewed": false,
-      "completed_at": null
+      "completed_at": 1798619094
     }
   },
-  "saved_at_ms": 1798619093547
+  "saved_at_ms": 1798619094510
 }

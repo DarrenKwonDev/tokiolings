@@ -11,5 +11,5 @@
 //! - 함수 시그니처를 변경하지 마시오.
 
 pub async fn sum_with_block(a: i32, b: i32) -> i32 {
-    todo!()
+    async { a + b }.await
 }

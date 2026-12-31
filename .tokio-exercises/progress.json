@@ -358,29 +358,29 @@
       "completed_at": 1798679196
     },
     "015": {
-      "status": "in_progress",
-      "attempts": 6,
+      "status": "passed",
+      "attempts": 7,
       "hints_used": [],
       "last_tests": [
         {
           "name": "normal_call_does_not_execute_async_fn",
-          "passed": false
+          "passed": true
         },
         {
           "name": "async_call_executes_async_fn",
-          "passed": false
+          "passed": true
         },
         {
           "name": "combined_counter",
-          "passed": false
+          "passed": true
         }
       ],
-      "last_result": "compile_error",
-      "source_hash": null,
-      "updated_at": 1798679715,
+      "last_result": "passed",
+      "source_hash": "70c52f02208901b7",
+      "updated_at": 1798679755,
       "solution_viewed": false,
-      "completed_at": null
+      "completed_at": 1798679755
     }
   },
-  "saved_at_ms": 1798679715947
+  "saved_at_ms": 1798679755338
 }

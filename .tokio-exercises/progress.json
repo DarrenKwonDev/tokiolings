@@ -503,12 +503,12 @@
     },
     "021": {
       "status": "in_progress",
-      "attempts": 3,
+      "attempts": 4,
       "hints_used": [],
       "last_tests": [
         {
           "name": "both_ok_waits_for_slower",
-          "passed": false
+          "passed": true
         },
         {
           "name": "price_error_short_circuits",
@@ -523,12 +523,12 @@
           "passed": false
         }
       ],
-      "last_result": "compile_error",
+      "last_result": "failed",
       "source_hash": null,
-      "updated_at": 1798717429,
+      "updated_at": 1798717435,
       "solution_viewed": false,
       "completed_at": null
     }
   },
-  "saved_at_ms": 1798717429393
+  "saved_at_ms": 1798717435315
 }

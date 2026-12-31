@@ -336,7 +336,27 @@
       "updated_at": 1798679124,
       "solution_viewed": false,
       "completed_at": 1798678145
+    },
+    "014": {
+      "status": "in_progress",
+      "attempts": 1,
+      "hints_used": [],
+      "last_tests": [
+        {
+          "name": "returns_two_sequential_values",
+          "passed": false
+        },
+        {
+          "name": "counter_increments_twice",
+          "passed": false
+        }
+      ],
+      "last_result": "compile_error",
+      "source_hash": null,
+      "updated_at": 1798679155,
+      "solution_viewed": false,
+      "completed_at": null
     }
   },
-  "saved_at_ms": 1798679126635
+  "saved_at_ms": 1798679155711
 }

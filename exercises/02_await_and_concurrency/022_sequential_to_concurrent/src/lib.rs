@@ -32,7 +32,10 @@ pub async fn fetch_all(ids: [u32; 3], log: Arc<Mutex<Vec<u32>>>) -> (Vec<u32>, u
         fetch(ids[1], log.clone()),
         fetch(ids[2], log.clone()),
     );
-    results.extend(res.iter());
+    let (a, b, c) = res;
+    results.push(a);
+    results.push(b);
+    results.push(c);
 
     (results, start.elapsed().as_millis() as u64)
 }

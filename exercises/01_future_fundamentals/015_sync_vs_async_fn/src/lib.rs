@@ -5,7 +5,8 @@
 //! async 함수 호출은 await 전까지 실행되지 않는다는 차이를 관찰한다.
 //!
 //! 요구사항
-//! 1. normal_call(counter)은 mark Future를 만들고 await하지 않은 채 버린 뒤 카운터 값을 반환하시오.
+//! 1. normal_call(counter)은 mark Future를 만들고
+//! await하지 않은 채 버린 뒤 카운터 값을 반환하시오.
 //! 2. async_call(counter)은 mark(counter).await의 결과를 반환하시오.
 //!
 //! 제약 조건
@@ -19,7 +20,7 @@ async fn mark(counter: Arc<AtomicUsize>) -> usize {
 }
 
 pub fn normal_call(counter: Arc<AtomicUsize>) -> usize {
-    todo!()
+    mark(counter)
 }
 
 pub async fn async_call(counter: Arc<AtomicUsize>) -> usize {

@@ -20,6 +20,6 @@ pub async fn blocking_nap(ms: u64) -> u64 {
 }
 
 pub async fn async_nap(ms: u64) -> u64 {
-    tokio::sleep(tokio::Duration::from_millis(ms)).await;
+    tokio::time::sleep(tokio::time::Duration::from_millis(ms)).await;
     ms
 }

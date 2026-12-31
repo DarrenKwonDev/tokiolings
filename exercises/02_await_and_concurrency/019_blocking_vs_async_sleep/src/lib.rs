@@ -15,8 +15,10 @@ use std::time::Duration;
 
 pub async fn blocking_nap(ms: u64) -> u64 {
     std::thread::sleep(Duration::from_millis(ms)).await;
+    ms
 }
 
 pub async fn async_nap(ms: u64) -> u64 {
     std::tokio::sleep(tokio::Duration::from_millis(ms));
+    ms
 }

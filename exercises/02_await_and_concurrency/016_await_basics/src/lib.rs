@@ -19,6 +19,4 @@ async fn balance(account: &str) -> i64 {
     }
 }
 
-pub async fn load_balances(accounts: &[&str]) -> Vec<i64> {
-    todo!()
-}
+pub async fn load_balances(accounts: &[&str]) -> Vec<i64> {}

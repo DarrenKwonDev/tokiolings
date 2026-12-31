@@ -15,6 +15,7 @@
 pub async fn measure_and_return(text: String) -> (String, usize) {
     async {
         let a = text.len();
+        (text, a)
     }
     .await
 }

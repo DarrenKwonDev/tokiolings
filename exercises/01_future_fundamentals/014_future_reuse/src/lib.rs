@@ -20,8 +20,8 @@ async fn next_value(counter: Arc<AtomicUsize>) -> usize {
 }
 
 pub async fn consume_two(counter: Arc<AtomicUsize>) -> (usize, usize) {
-    let fut = next_value(counter);
-    let fut2 = next_value(counter);
+    let fut = next_value(Arc::clone(&counter));
+    let fut2 = next_value(Arc::clone(&counter));
     let first = fut.await;
     let second = fut2.await;
     (first, second)

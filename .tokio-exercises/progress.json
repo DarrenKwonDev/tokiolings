@@ -454,29 +454,29 @@
       "completed_at": 1798689698
     },
     "019": {
-      "status": "in_progress",
-      "attempts": 14,
+      "status": "passed",
+      "attempts": 15,
       "hints_used": [],
       "last_tests": [
         {
           "name": "async_nap_uses_virtual_time",
-          "passed": false
+          "passed": true
         },
         {
           "name": "blocking_nap_consumes_real_time",
-          "passed": false
+          "passed": true
         },
         {
           "name": "zero_durations",
-          "passed": false
+          "passed": true
         }
       ],
-      "last_result": "compile_error",
-      "source_hash": null,
-      "updated_at": 1798690845,
+      "last_result": "passed",
+      "source_hash": "29f1413d16a6b336",
+      "updated_at": 1798690848,
       "solution_viewed": false,
-      "completed_at": null
+      "completed_at": 1798690848
     }
   },
-  "saved_at_ms": 1798690845627
+  "saved_at_ms": 1798690848957
 }

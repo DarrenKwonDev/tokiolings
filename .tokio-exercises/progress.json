@@ -314,29 +314,29 @@
       "completed_at": 1798619126
     },
     "013": {
-      "status": "needs_review",
-      "attempts": 4,
+      "status": "passed",
+      "attempts": 5,
       "hints_used": [],
       "last_tests": [
         {
           "name": "returns_original_text_and_byte_length",
-          "passed": false
+          "passed": true
         },
         {
           "name": "unicode_length_counts_bytes",
-          "passed": false
+          "passed": true
         },
         {
           "name": "empty_string",
-          "passed": false
+          "passed": true
         }
       ],
-      "last_result": "compile_error",
-      "source_hash": "c2c3fc605f6deed4",
-      "updated_at": 1798679082,
+      "last_result": "passed",
+      "source_hash": "cd2b8d856a741512",
+      "updated_at": 1798679124,
       "solution_viewed": false,
       "completed_at": 1798678145
     }
   },
-  "saved_at_ms": 1798679082868
+  "saved_at_ms": 1798679124611
 }

@@ -13,6 +13,6 @@
 //! - 주어진 코드 구조를 유지하고 async 블록 안만 채우시오.
 
 pub async fn measure_and_return(text: String) -> (String, usize) {
-    let len: usize = async { (text, text.len()) }.await;
+    let len: usize = async { text.len() }.await;
     (text, len)
 }

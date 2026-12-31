@@ -37,7 +37,7 @@ async fn fetch_position(account: &str) -> Result<i64, &'static str> {
 pub async fn load_order_ticket(symbol: &str, account: &str) -> Result<(i64, i64), &'static str> {
     let res = match tokio::try_join!(fetch_position(account), fetch_price(symbol)) {
         Ok((pos, price)) => Ok((price, pos)),
-        Err(_) => todo!(),
+        Err(err) => Err(err),
     };
     res
 }

@@ -404,7 +404,31 @@
       "updated_at": 1798680548,
       "solution_viewed": false,
       "completed_at": 1798680548
+    },
+    "017": {
+      "status": "in_progress",
+      "attempts": 1,
+      "hints_used": [],
+      "last_tests": [
+        {
+          "name": "returns_job_values",
+          "passed": false
+        },
+        {
+          "name": "jobs_do_not_overlap",
+          "passed": false
+        },
+        {
+          "name": "log_has_four_entries",
+          "passed": false
+        }
+      ],
+      "last_result": "compile_error",
+      "source_hash": null,
+      "updated_at": 1798681443,
+      "solution_viewed": false,
+      "completed_at": null
     }
   },
-  "saved_at_ms": 1798680812133
+  "saved_at_ms": 1798681443937
 }

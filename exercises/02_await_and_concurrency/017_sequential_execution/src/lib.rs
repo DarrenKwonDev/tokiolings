@@ -20,5 +20,7 @@ async fn job(log: Arc<Mutex<Vec<String>>>, name: &'static str, value: i32) -> i3
 }
 
 pub async fn run_sequential(log: Arc<Mutex<Vec<String>>>) -> Vec<i32> {
-    todo!()
+    let a = job(log, "A", 1).await;
+    let b = job(log, "B", 2).await;
+    vec![a, b]
 }

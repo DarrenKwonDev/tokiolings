@@ -500,7 +500,35 @@
       "updated_at": 1798693350,
       "solution_viewed": false,
       "completed_at": 1798693350
+    },
+    "021": {
+      "status": "in_progress",
+      "attempts": 1,
+      "hints_used": [],
+      "last_tests": [
+        {
+          "name": "both_ok_waits_for_slower",
+          "passed": false
+        },
+        {
+          "name": "price_error_short_circuits",
+          "passed": false
+        },
+        {
+          "name": "position_error_propagates",
+          "passed": false
+        },
+        {
+          "name": "earliest_error_wins",
+          "passed": false
+        }
+      ],
+      "last_result": "compile_error",
+      "source_hash": null,
+      "updated_at": 1798717287,
+      "solution_viewed": false,
+      "completed_at": null
     }
   },
-  "saved_at_ms": 1798693395765
+  "saved_at_ms": 1798717287045
 }

@@ -1,7 +1,8 @@
 //! Exercise 021 - tokio::try_join!
 //!
 //! 학습 목표
-//! tokio::try_join!으로 가격과 포지션 조회를 동시에 실행하고, 첫 오류가 나면 나머지를 기다리지 않고 반환한다.
+//! tokio::try_join!으로 가격과 포지션 조회를 동시에 실행하고, 
+//! 첫 오류가 나면 나머지를 기다리지 않고 반환한다.
 //!
 //! 요구사항
 //! 1. fetch_price(symbol)과 fetch_position(account)을 tokio::try_join!으로 동시에 실행하시오.
@@ -37,5 +38,9 @@ pub async fn load_order_ticket(
     symbol: &str,
     account: &str,
 ) -> Result<(i64, i64), &'static str> {
-    todo!()
+    
+    match tokio::try_join!(fetch_position(account), fetch_price(symbol)) {
+        Ok(_)) => todo!(),
+        Err(_) => todo!(),
+    }
 }

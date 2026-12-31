@@ -452,7 +452,31 @@
       "updated_at": 1798689698,
       "solution_viewed": false,
       "completed_at": 1798689698
+    },
+    "019": {
+      "status": "in_progress",
+      "attempts": 1,
+      "hints_used": [],
+      "last_tests": [
+        {
+          "name": "async_nap_uses_virtual_time",
+          "passed": false
+        },
+        {
+          "name": "blocking_nap_consumes_real_time",
+          "passed": false
+        },
+        {
+          "name": "zero_durations",
+          "passed": false
+        }
+      ],
+      "last_result": "compile_error",
+      "source_hash": null,
+      "updated_at": 1798690392,
+      "solution_viewed": false,
+      "completed_at": null
     }
   },
-  "saved_at_ms": 1798689803159
+  "saved_at_ms": 1798690392120
 }

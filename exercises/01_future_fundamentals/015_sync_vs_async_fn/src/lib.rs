@@ -20,7 +20,8 @@ async fn mark(counter: Arc<AtomicUsize>) -> usize {
 }
 
 pub fn normal_call(counter: Arc<AtomicUsize>) -> usize {
-    let _ = mark(Arc::clone(&counter));
+    let fut = mark(Arc::clone(&counter));
+    drop(fut);
     counter.load(Ordering::SeqCst)
 }
 

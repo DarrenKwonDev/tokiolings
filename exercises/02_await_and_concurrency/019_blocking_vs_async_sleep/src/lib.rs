@@ -12,7 +12,6 @@
 //! - 두 함수 시그니처를 변경하지 마시오.
 
 use std::time::Duration;
-use tokio;
 
 pub async fn blocking_nap(ms: u64) -> u64 {
     std::thread::sleep(Duration::from_millis(ms));

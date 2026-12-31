@@ -26,8 +26,11 @@ pub async fn fetch_all(ids: [u32; 3], log: Arc<Mutex<Vec<u32>>>) -> (Vec<u32>, u
     // Initial (working but sequential) implementation. Make it concurrent.
     let start = Instant::now();
     let mut results = Vec::with_capacity(3);
-    for id in ids {
-        results.push(fetch(id, log.clone()).await);
-    }
+
+    let res = tokio::join!(
+        fetch(ids[0], log.clone()),
+        fetch(ids[1], log.clone()),
+        fetch(ids[2], log.clone()),
+    );
     (results, start.elapsed().as_millis() as u64)
 }

@@ -531,7 +531,7 @@
     },
     "022": {
       "status": "in_progress",
-      "attempts": 1,
+      "attempts": 2,
       "hints_used": [],
       "last_tests": [
         {
@@ -540,7 +540,7 @@
         },
         {
           "name": "runs_requests_concurrently",
-          "passed": false
+          "passed": true
         },
         {
           "name": "collects_every_response",
@@ -549,10 +549,10 @@
       ],
       "last_result": "failed",
       "source_hash": null,
-      "updated_at": 1798717688,
+      "updated_at": 1798717792,
       "solution_viewed": false,
       "completed_at": null
     }
   },
-  "saved_at_ms": 1798717688491
+  "saved_at_ms": 1798717792394
 }

@@ -24,5 +24,5 @@ pub fn normal_call(counter: Arc<AtomicUsize>) -> usize {
 }
 
 pub async fn async_call(counter: Arc<AtomicUsize>) -> usize {
-    todo!()
+    mark(counter)
 }

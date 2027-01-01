@@ -1,30 +1,5 @@
 {
   "current": "001",
-  "exercises": {
-    "001": {
-      "status": "in_progress",
-      "attempts": 1,
-      "hints_used": [],
-      "last_tests": [
-        {
-          "name": "computes_checksum_on_worker",
-          "passed": false
-        },
-        {
-          "name": "handles_empty_and_single_byte",
-          "passed": false
-        },
-        {
-          "name": "handles_larger_payload",
-          "passed": false
-        }
-      ],
-      "last_result": "failed",
-      "source_hash": null,
-      "updated_at": 1798810241,
-      "solution_viewed": false,
-      "completed_at": null
-    }
-  },
-  "saved_at_ms": 1798810241589
+  "exercises": {},
+  "saved_at_ms": 1798810800497
 }

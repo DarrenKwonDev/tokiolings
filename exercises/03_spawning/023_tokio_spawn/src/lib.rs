@@ -26,5 +26,15 @@ pub struct AcceptedOrder {
 }
 
 pub async fn process_order(request: OrderRequest) -> Result<AcceptedOrder, &'static str> {
-    todo!()
+    tokio::spawn(|| {
+        if request.qty == 0 {
+            return Err("no");
+        } else {
+            return Ok(AcceptedOrder {
+                symbol: request.symbol,
+                qty: request.qty,
+                notional: request.qty as i64 * request.limit_price,
+            });
+        }
+    });
 }

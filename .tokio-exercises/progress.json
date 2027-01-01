@@ -552,7 +552,31 @@
       "updated_at": 1798717971,
       "solution_viewed": false,
       "completed_at": 1798717971
+    },
+    "023": {
+      "status": "in_progress",
+      "attempts": 1,
+      "hints_used": [],
+      "last_tests": [
+        {
+          "name": "accepts_valid_order",
+          "passed": false
+        },
+        {
+          "name": "rejects_zero_quantity",
+          "passed": false
+        },
+        {
+          "name": "works_from_inside_another_task",
+          "passed": false
+        }
+      ],
+      "last_result": "compile_error",
+      "source_hash": null,
+      "updated_at": 1798804257,
+      "solution_viewed": false,
+      "completed_at": null
     }
   },
-  "saved_at_ms": 1798718170153
+  "saved_at_ms": 1798804257956
 }

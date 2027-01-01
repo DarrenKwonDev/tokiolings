@@ -554,29 +554,29 @@
       "completed_at": 1798717971
     },
     "023": {
-      "status": "in_progress",
-      "attempts": 13,
+      "status": "passed",
+      "attempts": 14,
       "hints_used": [],
       "last_tests": [
         {
           "name": "accepts_valid_order",
-          "passed": false
+          "passed": true
         },
         {
           "name": "rejects_zero_quantity",
-          "passed": false
+          "passed": true
         },
         {
           "name": "works_from_inside_another_task",
-          "passed": false
+          "passed": true
         }
       ],
-      "last_result": "compile_error",
-      "source_hash": null,
-      "updated_at": 1798804462,
+      "last_result": "passed",
+      "source_hash": "9eaf1f19ba799611",
+      "updated_at": 1798804473,
       "solution_viewed": false,
-      "completed_at": null
+      "completed_at": 1798804473
     }
   },
-  "saved_at_ms": 1798804462589
+  "saved_at_ms": 1798804473835
 }

@@ -26,7 +26,7 @@ pub struct AcceptedOrder {
 }
 
 pub async fn process_order(request: OrderRequest) -> Result<AcceptedOrder, &'static str> {
-    let handle = tokio::spawn(async move || {
+    let handle = tokio::spawn(async move {
         if request.qty == 0 {
             return Err("qty must be positive");
         }

@@ -36,5 +36,6 @@ pub async fn process_order(request: OrderRequest) -> Result<AcceptedOrder, &'sta
                 notional: request.qty as i64 * request.limit_price,
             });
         }
-    }) {};
+    })
+    .await {};
 }

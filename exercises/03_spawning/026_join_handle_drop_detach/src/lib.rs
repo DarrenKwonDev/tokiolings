@@ -19,5 +19,5 @@ pub async fn detach_and_release(log: Arc<Mutex<Vec<String>>>, release: Arc<Notif
     tokio::spawn(async move {
         let _ = release.notified().await;
         log.lock().is_ok_and(|log| log.push("done"));
-    })
+    });
 }

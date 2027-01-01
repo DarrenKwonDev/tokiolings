@@ -624,7 +624,31 @@
       "updated_at": 1798807022,
       "solution_viewed": false,
       "completed_at": 1798807022
+    },
+    "026": {
+      "status": "in_progress",
+      "attempts": 1,
+      "hints_used": [],
+      "last_tests": [
+        {
+          "name": "task_finishes_after_handle_drop",
+          "passed": false
+        },
+        {
+          "name": "log_records_completion",
+          "passed": false
+        },
+        {
+          "name": "keeps_preexisting_log_entries",
+          "passed": false
+        }
+      ],
+      "last_result": "compile_error",
+      "source_hash": null,
+      "updated_at": 1798807673,
+      "solution_viewed": false,
+      "completed_at": null
     }
   },
-  "saved_at_ms": 1798807033465
+  "saved_at_ms": 1798807673794
 }

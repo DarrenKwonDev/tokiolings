@@ -1,8 +1,7 @@
 //! Exercise 022 - 순차 실행을 동시 실행으로 변경
 //!
 //! 학습 목표
-//! 이미 동작하는 순차 코드의 반환값을 유지하면서
-//! 동시 실행으로 바꿔 지연 시간을 줄인다.
+//! 이미 동작하는 순차 코드의 반환값을 유지하면서 동시 실행으로 바꿔 지연 시간을 줄인다.
 //!
 //! 요구사항
 //! 1. 세 개의 fetch를 동시에 실행하시오.
@@ -26,16 +25,8 @@ pub async fn fetch_all(ids: [u32; 3], log: Arc<Mutex<Vec<u32>>>) -> (Vec<u32>, u
     // Initial (working but sequential) implementation. Make it concurrent.
     let start = Instant::now();
     let mut results = Vec::with_capacity(3);
-
-    let res = tokio::join!(
-        fetch(ids[0], log.clone()),
-        fetch(ids[1], log.clone()),
-        fetch(ids[2], log.clone()),
-    );
-    let (a, b, c) = res;
-    results.push(a);
-    results.push(b);
-    results.push(c);
-
+    for id in ids {
+        results.push(fetch(id, log.clone()).await);
+    }
     (results, start.elapsed().as_millis() as u64)
 }

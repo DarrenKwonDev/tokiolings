@@ -12,34 +12,8 @@
 //! - 함수 시그니처를 변경하지 마시오.
 //! - 원자적 타입(AtomicUsize)을 사용하지 말고 Mutex로 구현하시오.
 
-use std::{
-    sync::{Arc, Mutex},
-    thread,
-};
+use std::sync::{Arc, Mutex};
 
 pub fn concurrent_counter(increments: usize, threads: usize) -> usize {
-    let shared = Arc::new(Mutex::new(0 as usize));
-    let mut handles = Vec::with_capacity(threads);
-
-    if threads == 0 {
-        return 0;
-    }
-
-    let base = increments / threads;
-    let remainder = increments % threads;
-
-    for idx in 0..threads {
-        let counter = shared.clone();
-        let count = base + usize::from(idx < remainder);
-        let handle = thread::spawn(move || {
-            let mut guard = counter.lock().unwrap();
-            *guard += count;
-        });
-        handles.push(handle);
-    }
-
-    handles.into_iter().for_each(|h| h.join().unwrap());
-
-    let x = *shared.lock().unwrap();
-    x
+    todo!()
 }

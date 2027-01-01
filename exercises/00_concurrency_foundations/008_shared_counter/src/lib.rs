@@ -14,10 +14,7 @@
 //! - 구조체의 공개 API(이름, 시그니처)를 변경하지 마시오.
 //! - Clone이 깊은 복사가 아니라 공유 핸들이 되도록 하시오.
 
-use std::{
-    sync::{Arc, Mutex},
-    thread,
-};
+use std::sync::{Arc, Mutex};
 
 #[derive(Clone, Default)]
 pub struct SharedCounter {
@@ -26,35 +23,18 @@ pub struct SharedCounter {
 
 impl SharedCounter {
     pub fn new() -> Self {
-        Self {
-            inner: Arc::new(Mutex::new(0)),
-        }
+        todo!()
     }
 
     pub fn increment(&self, amount: usize) {
-        let mut g = self.inner.lock().unwrap();
-        *g += amount;
+        todo!()
     }
 
     pub fn value(&self) -> usize {
-        let x = self.inner.lock().unwrap();
-        *x
+        todo!()
     }
 }
 
 pub fn count_with_threads(threads: usize, per_thread: usize) -> usize {
-    let counter = SharedCounter::new();
-    let mut handles = Vec::with_capacity(threads);
-
-    for _ in 0..threads {
-        let cloned = counter.clone();
-        let hw = thread::spawn(move || {
-            cloned.increment(per_thread);
-        });
-        handles.push(hw);
-    }
-
-    handles.into_iter().for_each(|hw| hw.join().unwrap());
-
-    counter.value()
+    todo!()
 }

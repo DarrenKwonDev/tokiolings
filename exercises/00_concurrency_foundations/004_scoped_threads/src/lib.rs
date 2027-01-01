@@ -12,13 +12,6 @@
 //! - 함수 시그니처를 변경하지 마시오.
 //! - 입력 슬라이스를 복제하거나 소유권을 가져가지 마시오.
 
-use std::thread::{self};
-
 pub fn scoped_sum(values: &[i64]) -> i64 {
-    let (l, r) = values.split_at(values.len() / 2);
-    thread::scope(|s| {
-        let h1 = s.spawn(|| l.iter().sum::<i64>());
-        let h2 = s.spawn(|| r.iter().sum::<i64>());
-        h1.join().unwrap() + h2.join().unwrap()
-    })
+    todo!()
 }

@@ -1,4 +1,4 @@
-//! Exercise 024 - JoinHandle
+//! Exercise 030 - JoinHandle
 //!
 //! 학습 목표
 //! 두 JoinHandle을 await해 두 태스크의 결과를 순서대로 수집한다.
@@ -14,5 +14,5 @@
 use tokio::task::JoinHandle;
 
 pub async fn join_two_handles(a: JoinHandle<u32>, b: JoinHandle<u32>) -> (u32, u32) {
-    (a.await.unwrap(), b.await.unwrap())
+    todo!()
 }

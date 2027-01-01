@@ -20,11 +20,5 @@ async fn balance(account: &str) -> i64 {
 }
 
 pub async fn load_balances(accounts: &[&str]) -> Vec<i64> {
-    // bad impl
-    let mut vec = Vec::with_capacity(4);
-    for &acc in accounts {
-        let b = balance(acc).await;
-        vec.push(b);
-    }
-    vec
+    todo!()
 }

@@ -6,7 +6,7 @@
 //! 요구사항
 //! 1. record(counter) Future를 만드시오.
 //! 2. run이 true일 때만 그 Future를 await하시오.
-//! 3. 반환값은 항상 그 시점의 counter 현재 값이다. run이 false면 증가하지 않은 값 그대로를 반환하시오.
+//! 3. 최종 카운터 값을 반환하시오.
 //!
 //! 제약 조건
 //! - 함수 시그니처와 record 함수를 변경하지 마시오.
@@ -20,8 +20,5 @@ async fn record(counter: Arc<AtomicUsize>) -> usize {
 }
 
 pub async fn run_lazy(counter: Arc<AtomicUsize>, run: bool) -> usize {
-    if run {
-        record(Arc::clone(&counter)).await;
-    }
-    counter.load(Ordering::SeqCst)
+    todo!()
 }

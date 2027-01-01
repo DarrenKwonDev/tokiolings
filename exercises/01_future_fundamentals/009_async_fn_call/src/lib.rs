@@ -10,5 +10,5 @@
 //! - 함수 시그니처를 변경하지 마시오.
 
 pub async fn add_async(a: i32, b: i32) -> i32 {
-    a + b
+    todo!()
 }

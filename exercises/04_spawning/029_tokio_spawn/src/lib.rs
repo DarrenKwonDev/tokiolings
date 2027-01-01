@@ -1,4 +1,4 @@
-//! Exercise 023 - tokio::spawn
+//! Exercise 029 - tokio::spawn
 //!
 //! 학습 목표
 //! tokio::spawn으로 주문 요청을 소유한 태스크를 실행하고, 검증 결과와 명목가를 JoinHandle로 받는다.
@@ -26,15 +26,5 @@ pub struct AcceptedOrder {
 }
 
 pub async fn process_order(request: OrderRequest) -> Result<AcceptedOrder, &'static str> {
-    let handle = tokio::spawn(async move {
-        if request.qty == 0 {
-            return Err("qty must be positive");
-        }
-        return Ok(AcceptedOrder {
-            symbol: request.symbol,
-            qty: request.qty,
-            notional: request.qty as i64 * request.limit_price,
-        });
-    });
-    handle.await.expect("task panicked")
+    todo!()
 }

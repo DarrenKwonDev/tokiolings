@@ -15,6 +15,7 @@
 use std::thread::{self, ThreadId};
 
 pub fn move_string_into_thread(text: String) -> (String, ThreadId) {
-    let handle = thread::spawn(move || (text.clone(), thread::current().id()));
+    let borrowed = &text;
+    let handle = thread::spawn(|| (borrowed.clone(), thread::current().id()));
     handle.join().expect("worker thread panicked")
 }

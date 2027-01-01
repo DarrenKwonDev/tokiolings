@@ -1,8 +1,7 @@
 //! Exercise 014 - Future의 중복 사용 및 소비
 //!
 //! 학습 목표
-//! 하나의 Future를 두 번 await하려 할 때의 컴파일 오류를 이해하고,
-//! 두 개의 독립적인 Future를 만들어 해결한다.
+//! 하나의 Future를 두 번 await하려 할 때의 컴파일 오류를 이해하고, 두 개의 독립적인 Future를 만들어 해결한다.
 //!
 //! 요구사항
 //! 1. 컴파일 오류를 수정하시오.
@@ -20,9 +19,8 @@ async fn next_value(counter: Arc<AtomicUsize>) -> usize {
 }
 
 pub async fn consume_two(counter: Arc<AtomicUsize>) -> (usize, usize) {
-    let fut = next_value(Arc::clone(&counter));
-    let fut2 = next_value(Arc::clone(&counter));
+    let fut = next_value(counter);
     let first = fut.await;
-    let second = fut2.await;
+    let second = fut.await;
     (first, second)
 }

@@ -30,11 +30,5 @@ async fn halted() -> bool {
 }
 
 pub async fn fetch_snapshot() -> QuoteSnapshot {
-    let (price, symbol, halted) = tokio::join!(last_price(), symbol(), halted());
-
-    QuoteSnapshot {
-        price,
-        symbol,
-        halted,
-    }
+    todo!()
 }

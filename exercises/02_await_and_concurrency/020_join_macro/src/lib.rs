@@ -1,8 +1,7 @@
 //! Exercise 020 - tokio::join!
 //!
 //! 학습 목표
-//! tokio::join!으로 두 Future를 동시에 진행시키고,
-//! 완료 시간이 합이 아니라 최댓값이 됨을 확인한다.
+//! tokio::join!으로 두 Future를 동시에 진행시키고, 완료 시간이 합이 아니라 최댓값이 됨을 확인한다.
 //!
 //! 요구사항
 //! 1. a_ms와 b_ms 지연을 가진 두 sleep을 tokio::join!으로 동시에 실행하시오.
@@ -20,7 +19,5 @@ async fn delayed(ms: u64) -> u64 {
 }
 
 pub async fn join_sleeps(a_ms: u64, b_ms: u64) -> (u64, u64, u64) {
-    let start = Instant::now();
-    let (a, b) = tokio::join!(delayed(a_ms), delayed(b_ms));
-    (a, b, start.elapsed().as_millis() as u64)
+    todo!()
 }

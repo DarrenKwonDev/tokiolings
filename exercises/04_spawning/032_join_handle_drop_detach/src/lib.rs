@@ -1,4 +1,4 @@
-//! Exercise 026 - JoinHandle drop과 detach
+//! Exercise 032 - JoinHandle drop과 detach
 //!
 //! 학습 목표
 //! JoinHandle을 drop해도 태스크는 취소되지 않고 계속 실행된다는 것을 관찰한다.
@@ -15,6 +15,9 @@
 use std::sync::{Arc, Mutex};
 use tokio::sync::Notify;
 
-pub async fn detach_and_release(log: Arc<Mutex<Vec<String>>>, release: Arc<Notify>) -> Vec<String> {
+pub async fn detach_and_release(
+    log: Arc<Mutex<Vec<String>>>,
+    release: Arc<Notify>,
+) -> Vec<String> {
     todo!()
 }

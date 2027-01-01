@@ -602,29 +602,29 @@
       "completed_at": 1798805090
     },
     "025": {
-      "status": "in_progress",
-      "attempts": 1,
+      "status": "passed",
+      "attempts": 2,
       "hints_used": [],
       "last_tests": [
         {
           "name": "normalizes_symbol",
-          "passed": false
+          "passed": true
         },
         {
           "name": "handles_empty_and_unicode",
-          "passed": false
+          "passed": true
         },
         {
           "name": "callable_from_another_task",
-          "passed": false
+          "passed": true
         }
       ],
-      "last_result": "compile_error",
-      "source_hash": null,
-      "updated_at": 1798807019,
+      "last_result": "passed",
+      "source_hash": "537632e803d52b65",
+      "updated_at": 1798807022,
       "solution_viewed": false,
-      "completed_at": null
+      "completed_at": 1798807022
     }
   },
-  "saved_at_ms": 1798807019627
+  "saved_at_ms": 1798807022302
 }

@@ -18,7 +18,6 @@ use tokio::sync::Notify;
 pub async fn detach_and_release(log: Arc<Mutex<Vec<String>>>, release: Arc<Notify>) -> Vec<String> {
     tokio::spawn(async move {
         release.notified().await;
-        log.clone().unlock();
     });
 
     todo!()

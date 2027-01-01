@@ -37,4 +37,5 @@ pub async fn process_order(request: OrderRequest) -> Result<AcceptedOrder, &'sta
             });
         }
     });
+    handle.await.expect("task panicked")
 }

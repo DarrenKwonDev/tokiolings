@@ -16,7 +16,7 @@ use std::sync::{Arc, Mutex};
 use tokio::sync::Notify;
 
 pub async fn detach_and_release(log: Arc<Mutex<Vec<String>>>, release: Arc<Notify>) -> Vec<String> {
-    tokio::spawn(async move {
+    let handle = tokio::spawn(async move {
         let _ = release.notified().await;
         log.lock().is_ok_and(|log| log.push("done"));
     });

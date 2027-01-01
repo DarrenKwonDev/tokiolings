@@ -576,7 +576,31 @@
       "updated_at": 1798804473,
       "solution_viewed": false,
       "completed_at": 1798804473
+    },
+    "024": {
+      "status": "in_progress",
+      "attempts": 1,
+      "hints_used": [],
+      "last_tests": [
+        {
+          "name": "collects_both_results",
+          "passed": false
+        },
+        {
+          "name": "keeps_input_order",
+          "passed": false
+        },
+        {
+          "name": "waits_for_delayed_tasks",
+          "passed": false
+        }
+      ],
+      "last_result": "compile_error",
+      "source_hash": null,
+      "updated_at": 1798805080,
+      "solution_viewed": false,
+      "completed_at": null
     }
   },
-  "saved_at_ms": 1798805007008
+  "saved_at_ms": 1798805080767
 }

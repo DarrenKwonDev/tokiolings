@@ -14,5 +14,5 @@
 use tokio::task::JoinHandle;
 
 pub async fn join_two_handles(a: JoinHandle<u32>, b: JoinHandle<u32>) -> (u32, u32) {
-    todo!()
+    (a.await, b.await)
 }

@@ -29,13 +29,12 @@ pub async fn process_order(request: OrderRequest) -> Result<AcceptedOrder, &'sta
     let handle = tokio::spawn(async move || {
         if request.qty == 0 {
             return Err("qty must be positive");
-        } 
+        }
         return Ok(AcceptedOrder {
             symbol: request.symbol,
             qty: request.qty,
             notional: request.qty as i64 * request.limit_price,
         });
-        }
     });
     handle.await.expect("task panicked")
 }

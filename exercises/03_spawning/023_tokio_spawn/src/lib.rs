@@ -29,7 +29,7 @@ pub async fn process_order(request: OrderRequest) -> Result<AcceptedOrder, &'sta
     let handle = tokio::spawn(async move || {
         if request.qty == 0 {
             return Err("qty must be positive");
-        } else {
+        } 
             return Ok(AcceptedOrder {
                 symbol: request.symbol,
                 qty: request.qty,

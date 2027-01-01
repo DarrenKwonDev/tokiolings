@@ -12,5 +12,7 @@
 //! - 함수 시그니처를 변경하지 마시오.
 
 pub async fn normalize_symbol(raw: String) -> String {
-    todo!()
+    tokio::spawn(async move { raw.trim().to_uppercase() })
+        .await
+        .unwrap()
 }

@@ -600,7 +600,31 @@
       "updated_at": 1798805090,
       "solution_viewed": false,
       "completed_at": 1798805090
+    },
+    "025": {
+      "status": "in_progress",
+      "attempts": 1,
+      "hints_used": [],
+      "last_tests": [
+        {
+          "name": "normalizes_symbol",
+          "passed": false
+        },
+        {
+          "name": "handles_empty_and_unicode",
+          "passed": false
+        },
+        {
+          "name": "callable_from_another_task",
+          "passed": false
+        }
+      ],
+      "last_result": "compile_error",
+      "source_hash": null,
+      "updated_at": 1798807019,
+      "solution_viewed": false,
+      "completed_at": null
     }
   },
-  "saved_at_ms": 1798806971450
+  "saved_at_ms": 1798807019627
 }

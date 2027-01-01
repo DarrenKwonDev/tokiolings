@@ -1,5 +1,5 @@
 {
-  "current": "023",
+  "current": "024",
   "exercises": {
     "001": {
       "status": "needs_review",
@@ -578,5 +578,5 @@
       "completed_at": 1798804473
     }
   },
-  "saved_at_ms": 1798804473835
+  "saved_at_ms": 1798805007008
 }

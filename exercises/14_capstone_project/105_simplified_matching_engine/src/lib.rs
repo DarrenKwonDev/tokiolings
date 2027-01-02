@@ -15,6 +15,8 @@
 //! - 공개 타입과 메서드 시그니처를 변경하지 마시오.
 //! - unsafe를 사용하지 마시오.
 
+use std::collections::{BTreeMap, VecDeque};
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Side {
     Buy,
@@ -43,13 +45,38 @@ pub struct MatchResult {
     pub remaining_qty: u64,
 }
 
+#[derive(Default)]
 pub struct OrderBook {
-    _private: (),
+    bids: BTreeMap<i64, VecDeque<Order>>,
+    asks: BTreeMap<i64, VecDeque<Order>>,
 }
 
 impl OrderBook {
     pub fn new() -> Self {
-        todo!()
+        Self::default()
+    }
+
+    fn book_mut(&mut self, side: Side) -> &mut BTreeMap<i64, VecDeque<Order>> {
+        match side {
+            Side::Buy => &mut self.bids,
+            Side::Sell => &mut self.asks,
+        }
+    }
+
+    fn best_price(&self, side: Side) -> Option<i64> {
+        match side {
+            // Highest bid wins.
+            Side::Buy => self.bids.keys().next_back().copied(),
+            // Lowest ask wins.
+            Side::Sell => self.asks.keys().next().copied(),
+        }
+    }
+
+    fn crosses(taker_side: Side, taker_limit: i64, maker_price: i64) -> bool {
+        match taker_side {
+            Side::Buy => taker_limit >= maker_price,
+            Side::Sell => taker_limit <= maker_price,
+        }
     }
 
     pub fn submit(&mut self, order: Order) -> MatchResult {
@@ -58,11 +85,11 @@ impl OrderBook {
     }
 
     pub fn best_bid(&self) -> Option<i64> {
-        todo!()
+        self.best_price(Side::Buy)
     }
 
     pub fn best_ask(&self) -> Option<i64> {
-        todo!()
+        self.best_price(Side::Sell)
     }
 
     pub fn open_orders(&self) -> usize {

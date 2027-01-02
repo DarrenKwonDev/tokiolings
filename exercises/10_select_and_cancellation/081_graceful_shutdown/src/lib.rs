@@ -14,6 +14,8 @@
 //! - 함수 시그니처를 변경하지 마시오.
 //! - 채널에 넣은 작업을 버리지 마시오.
 
+use std::sync::Arc;
+use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
 
 pub async fn drain_after_cancel(total_jobs: usize, workers: usize) -> Vec<u64> {

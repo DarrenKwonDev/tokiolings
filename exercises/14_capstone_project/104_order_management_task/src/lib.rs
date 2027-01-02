@@ -52,3 +52,14 @@ pub async fn run_oms(
     let _: Option<BTreeMap<u64, Order>> = None;
     todo!()
 }
+
+// ---- 아래는 문제 풀이를 돕기 위해 미리 채워 둔 보조 코드입니다 ----
+async fn emit(
+    reports: &mpsc::Sender<ExecutionReport>,
+    report: ExecutionReport,
+) -> Result<(), String> {
+    reports
+        .send(report)
+        .await
+        .map_err(|_| "report receiver dropped".to_string())
+}

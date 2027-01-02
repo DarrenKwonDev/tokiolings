@@ -14,6 +14,8 @@
 //! - 함수 시그니처와 공개 메서드를 변경하지 마시오.
 //! - add와 get은 같은 key -> 같은 shard 매핑을 사용해야 하시오.
 
+use std::collections::HashMap;
+use std::sync::Mutex;
 pub struct ShardedCounter {
     _private: (),
 }

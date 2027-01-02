@@ -13,6 +13,8 @@
 //! - 함수 시그니처와 Tick 필드를 변경하지 마시오.
 //! - JSON 파싱 실패나 WebSocket 오류는 Err(String)으로 반환하시오.
 
+use futures_util::StreamExt;
+use tokio_tungstenite::tungstenite::Message;
 use serde::Deserialize;
 use std::net::SocketAddr;
 

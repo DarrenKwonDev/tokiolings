@@ -19,3 +19,16 @@ use tokio::net::{TcpListener, TcpStream};
 pub async fn serve_echo(listener: TcpListener, max_connections: usize) -> io::Result<()> {
     todo!()
 }
+
+// ---- 아래는 문제 풀이를 돕기 위해 미리 채워 둔 보조 코드입니다 ----
+async fn echo_connection(mut stream: TcpStream) -> io::Result<()> {
+    let mut buffer = [0u8; 1024];
+    loop {
+        let n = stream.read(&mut buffer).await?;
+        if n == 0 {
+            break;
+        }
+        stream.write_all(&buffer[..n]).await?;
+    }
+    Ok(())
+}

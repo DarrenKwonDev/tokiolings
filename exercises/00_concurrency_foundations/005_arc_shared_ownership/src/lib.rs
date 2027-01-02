@@ -12,6 +12,7 @@
 //! - 함수 시그니처를 변경하지 마시오.
 //! - OrderBatch나 내부 Vec<String>을 스레드마다 복제하지 마시오.
 
+use std::thread;
 use std::sync::Arc;
 
 /// 읽기 전용 주문 검증 배치. 여러 워커가 같은 인스턴스를 공유해서 읽는다.

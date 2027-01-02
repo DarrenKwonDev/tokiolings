@@ -15,10 +15,48 @@
 //! - unsafe를 사용하지 마시오.
 //! - Pending일 때 무조건 재큐잉하지 마시오.
 
+use std::collections::VecDeque;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+use std::task::{Context, Poll, Wake, Waker};
 use std::future::Future;
 use std::pin::Pin;
 
 pub fn run_tasks(futures: Vec<Pin<Box<dyn Future<Output = u32>>>>) -> Vec<u32> {
     let _ = futures;
     todo!()
+}
+
+// ---- 아래는 문제 풀이를 돕기 위해 미리 채워 둔 보조 코드입니다 ----
+struct Scheduler {
+    queue: Mutex<VecDeque<usize>>,
+    scheduled: Vec<AtomicBool>,
+}
+
+struct TaskWaker {
+    id: usize,
+    scheduler: Arc<Scheduler>,
+}
+
+impl TaskWaker {
+    fn schedule(&self) {
+        // Only enqueue once per wake-up. Spell out the shared `scheduled` flag.
+        if !self.scheduler.scheduled[self.id].swap(true, Ordering::SeqCst) {
+            self.scheduler
+                .queue
+                .lock()
+                .expect("scheduler queue poisoned")
+                .push_back(self.id);
+        }
+    }
+}
+
+impl Wake for TaskWaker {
+    fn wake(self: Arc<Self>) {
+        self.schedule();
+    }
+
+    fn wake_by_ref(self: &Arc<Self>) {
+        self.schedule();
+    }
 }

@@ -12,6 +12,8 @@
 //! - 함수 시그니처를 변경하지 마시오.
 //! - 연결/송신/수신 오류는 Err(String)으로 반환하시오.
 
+use futures_util::{SinkExt, StreamExt};
+use tokio_tungstenite::tungstenite::Message;
 use std::net::SocketAddr;
 
 pub async fn echo_once(addr: SocketAddr, payload: &str) -> Result<String, String> {

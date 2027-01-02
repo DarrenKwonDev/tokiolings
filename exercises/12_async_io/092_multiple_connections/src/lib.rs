@@ -12,10 +12,24 @@
 //! - 함수 시그니처를 변경하지 마시오.
 //! - 한 연결의 처리 루프가 accept 루프를 막지 않아야 하시오.
 
+use tokio::net::{TcpListener, TcpStream};
 use std::io;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 
 pub async fn serve_echo_concurrent(listener: TcpListener, max_connections: usize) -> io::Result<()> {
     todo!()
+}
+
+// ---- 아래는 문제 풀이를 돕기 위해 미리 채워 둔 보조 코드입니다 ----
+async fn echo_connection(mut stream: TcpStream) -> io::Result<()> {
+    let mut buffer = [0u8; 1024];
+    loop {
+        let n = stream.read(&mut buffer).await?;
+        if n == 0 {
+            break;
+        }
+        stream.write_all(&buffer[..n]).await?;
+    }
+    Ok(())
 }

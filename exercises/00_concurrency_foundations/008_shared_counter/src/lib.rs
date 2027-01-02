@@ -14,6 +14,7 @@
 //! - 구조체의 공개 API(이름, 시그니처)를 변경하지 마시오.
 //! - Clone이 깊은 복사가 아니라 공유 핸들이 되도록 하시오.
 
+use std::thread;
 use std::sync::{Arc, Mutex};
 
 #[derive(Clone, Default)]

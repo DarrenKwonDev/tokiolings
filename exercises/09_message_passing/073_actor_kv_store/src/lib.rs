@@ -14,6 +14,7 @@
 //! - 공개 타입/메서드 시그니처를 변경하지 마시오.
 //! - 저장소를 Arc<Mutex<...>>나 Arc<RwLock<...>>로 공유하지 말고 actor 태스크 내부에만 두시오.
 
+use std::collections::HashMap;
 use tokio::sync::{mpsc, oneshot};
 
 pub enum ActorCommand {

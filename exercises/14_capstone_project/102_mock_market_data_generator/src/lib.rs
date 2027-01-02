@@ -27,3 +27,11 @@ pub fn generate_ticks(seed: u64, count: usize, start_price: i64) -> Vec<MarketTi
     let _ = (seed, count, start_price);
     todo!()
 }
+
+// ---- 아래는 문제 풀이를 돕기 위해 미리 채워 둔 보조 코드입니다 ----
+fn next(state: &mut u64) -> u64 {
+    *state = state
+        .wrapping_mul(6_364_136_223_846_793_005)
+        .wrapping_add(1_442_695_040_888_963_407);
+    *state
+}

@@ -12,6 +12,7 @@
 //! - 함수 시그니처를 변경하지 마시오.
 //! - 원자적 타입(AtomicUsize)을 사용하지 말고 Mutex로 구현하시오.
 
+use std::thread;
 use std::sync::{Arc, Mutex};
 
 pub fn concurrent_counter(increments: usize, threads: usize) -> usize {

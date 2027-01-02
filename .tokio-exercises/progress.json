@@ -1,5 +1,31 @@
 {
-  "current": "001",
-  "exercises": {},
-  "saved_at_ms": 1798810800497
+  "current": "114",
+  "course": "ownership",
+  "exercises": {
+    "114": {
+      "status": "in_progress",
+      "attempts": 2,
+      "hints_used": [],
+      "last_tests": [
+        {
+          "name": "borrow_conflict_answers",
+          "passed": false
+        },
+        {
+          "name": "nll_and_return_answers",
+          "passed": false
+        },
+        {
+          "name": "move_and_clone_answers",
+          "passed": false
+        }
+      ],
+      "last_result": "failed",
+      "source_hash": null,
+      "updated_at": 1798876712,
+      "solution_viewed": false,
+      "completed_at": null
+    }
+  },
+  "saved_at_ms": 1798876712043
 }

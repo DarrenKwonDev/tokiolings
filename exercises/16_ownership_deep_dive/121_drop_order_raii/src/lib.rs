@@ -41,3 +41,10 @@ impl Scope {
         self.events.borrow().clone()
     }
 }
+
+impl Drop for Guard {
+    fn drop(&mut self) {
+        // Guard가 drop될 때 events에 "drop:{name}"을 push하도록 구현하시오.
+        todo!()
+    }
+}

@@ -3,8 +3,8 @@
   "course": "ownership",
   "exercises": {
     "114": {
-      "status": "in_progress",
-      "attempts": 5,
+      "status": "passed",
+      "attempts": 6,
       "hints_used": [],
       "last_tests": [
         {
@@ -13,19 +13,19 @@
         },
         {
           "name": "nll_and_return_answers",
-          "passed": false
+          "passed": true
         },
         {
           "name": "move_and_clone_answers",
           "passed": true
         }
       ],
-      "last_result": "failed",
-      "source_hash": null,
-      "updated_at": 1798898239,
+      "last_result": "passed",
+      "source_hash": "6ed0cd18577b977c",
+      "updated_at": 1798898409,
       "solution_viewed": false,
-      "completed_at": null
+      "completed_at": 1798898409
     }
   },
-  "saved_at_ms": 1798898239861
+  "saved_at_ms": 1798898409834
 }

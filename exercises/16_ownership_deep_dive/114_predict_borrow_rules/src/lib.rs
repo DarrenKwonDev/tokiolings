@@ -78,7 +78,7 @@ pub fn answers() -> BorrowAnswers {
         two_mut_refs: false,
         mutate_while_borrowed: false,
         nll_after_last_use: true,
-        return_local_ref: true,
+        return_local_ref: false,
         use_after_move: false,
         clone_keeps_both: true,
     }

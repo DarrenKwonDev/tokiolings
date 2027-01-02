@@ -74,5 +74,12 @@ pub struct BorrowAnswers {
 //     println!("{s} {copy}");
 // }
 pub fn answers() -> BorrowAnswers {
-    todo!()
+    BorrowAnswers {
+        two_mut_refs: false,
+        mutate_while_borrowed: todo!(),
+        nll_after_last_use: todo!(),
+        return_local_ref: todo!(),
+        use_after_move: todo!(),
+        clone_keeps_both: todo!(),
+    }
 }
